@@ -484,8 +484,8 @@ export function HowToPlayGuide() {
               art="event_power"
               name={powerCut.name}
               rule={powerCut.effect}
-              footerLeft="Starts Rd 3"
-              footerRight={`${powerCut.rounds} rounds`}
+              footerLeft="Rd 3"
+              footerRight={`${powerCut.rounds} rds`}
             />
           </div>
         </div>
