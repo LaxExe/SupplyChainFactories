@@ -30,8 +30,8 @@ const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
 
 function GanttEventIcon({ eventId }: { eventId: ActiveEvent['cardId'] }) {
   const props = {
-    width: 15,
-    height: 15,
+    width: 14,
+    height: 14,
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
@@ -148,10 +148,10 @@ export function EventGantt({
     null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto pb-1">
-        <div className="min-w-[820px] flex flex-col gap-2">
-          {/* 15-day header */}
+    <div className="flex flex-col gap-2">
+      <div className="overflow-x-auto pb-0.5">
+        <div className="min-w-[820px] flex flex-col gap-1.5">
+          {/* Compact 15-day header */}
           <div
             className="grid gap-1"
             style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
@@ -162,11 +162,11 @@ export function EventGantt({
               return (
                 <div
                   key={d}
-                  className={`flex flex-col items-center justify-center rounded-md py-1 text-[13px] font-display font-bold transition ${
-                    isToday
-                      ? 'bg-[var(--ev-accent)] text-[#FFFDF7] dark:text-[#151515]'
-                      : isPast
-                      ? 'text-[var(--muted)] opacity-65'
+                  className={`flex items-center justify-center rounded-md py-0.5 text-[13px] font-display font-bold ${
+                    isPast
+                      ? 'text-[var(--muted)] opacity-60'
+                      : isToday
+                      ? ''
                       : 'text-[var(--ev-accent)]'
                   }`}
                   style={
@@ -175,15 +175,15 @@ export function EventGantt({
                       : undefined
                   }
                 >
-                  <span>D{d}</span>
+                  D{d}
                 </div>
               );
             })}
           </div>
 
-          {/* Gantt lanes layered over 15-day column gridlines */}
-          <div className="relative flex flex-col gap-2 py-1">
-            {/* Vertical column guides + subtle current-day column highlight */}
+          {/* Single unified 15-column Gantt track (events never overlap) */}
+          <div className="relative py-0.5">
+            {/* Subtle day guides behind the single track */}
             <div
               className="pointer-events-none absolute inset-0 grid gap-1"
               style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
@@ -197,7 +197,7 @@ export function EventGantt({
                     className="rounded-md"
                     style={{
                       background: isToday
-                        ? 'color-mix(in srgb, var(--ev-accent) 13%, transparent)'
+                        ? 'color-mix(in srgb, var(--ev-accent) 14%, transparent)'
                         : 'color-mix(in srgb, var(--ev-border) 8%, transparent)',
                       borderLeft: isToday ? '1.5px dashed var(--ev-accent)' : undefined,
                       borderRight: isToday ? '1.5px dashed var(--ev-accent)' : undefined,
@@ -207,109 +207,100 @@ export function EventGantt({
               })}
             </div>
 
-            {entries.map((entry) => {
-              const spanStyle = {
-                gridColumn: `${entry.start} / ${entry.end + 1}`,
-              };
+            <div
+              className="relative z-10 grid gap-1 items-stretch"
+              style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
+            >
+              {entries.map((entry) => {
+                const spanStyle = {
+                  gridColumn: `${entry.start} / ${entry.end + 1}`,
+                  gridRow: 1,
+                };
 
-              if (entry.kind === 'quiet') {
-                return (
-                  <div
-                    key={entry.key}
-                    className="relative z-10 grid gap-1"
-                    style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
-                  >
-                    <div className="scf-gantt-bar-empty" style={spanStyle}>
+                if (entry.kind === 'quiet') {
+                  return (
+                    <div
+                      key={entry.key}
+                      className="scf-gantt-bar-empty !py-2"
+                      style={spanStyle}
+                    >
                       No event
                     </div>
-                  </div>
-                );
-              }
+                  );
+                }
 
-              if (entry.kind === 'unknown') {
-                return (
-                  <div
-                    key={entry.key}
-                    className="relative z-10 grid gap-1"
-                    style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
-                  >
-                    <div className="scf-gantt-bar-empty" style={spanStyle}>
-                      Later events · revealed as rounds advance (Days {entry.start}–{entry.end})
+                if (entry.kind === 'unknown') {
+                  return (
+                    <div
+                      key={entry.key}
+                      className="scf-gantt-bar-empty !py-2 truncate"
+                      style={spanStyle}
+                      title={`Later events revealed as rounds advance (Days ${entry.start}–${entry.end})`}
+                    >
+                      Later events · D{entry.start}–{entry.end}
                     </div>
-                  </div>
-                );
-              }
+                  );
+                }
 
-              const ev = entry.event!;
-              const def = EVENT_BY_ID[ev.cardId];
-              const isNow = entry.kind === 'now';
-              const isPast = entry.kind === 'past';
-              const isSelected = activeEntry?.key === entry.key;
-              const roundsLeft = isNow ? Math.max(0, ev.endsRound - round + 1) : def.rounds;
-              const fullRange = `Rd ${ev.startsRound}–${Math.min(TOTAL_DAYS, ev.endsRound)}`;
-              const spanLabel = isNow
-                ? `NOW · ${roundsLeft} left`
-                : isPast
-                ? `Ended · ${fullRange}`
-                : `Starts Rd ${ev.startsRound} (${def.rounds}d)`;
-              const effectText = formatEventEffect(ev);
+                const ev = entry.event!;
+                const def = EVENT_BY_ID[ev.cardId];
+                const isNow = entry.kind === 'now';
+                const isPast = entry.kind === 'past';
+                const isSelected = activeEntry?.key === entry.key;
+                const roundsLeft = isNow ? Math.max(0, ev.endsRound - round + 1) : def.rounds;
+                const spanLabel = isNow
+                  ? `NOW · ${roundsLeft} left`
+                  : isPast
+                  ? `Ended D${entry.start}–${entry.end}`
+                  : `Rd ${ev.startsRound} · ${def.rounds}d`;
+                const effectText = formatEventEffect(ev);
 
-              return (
-                <div
-                  key={entry.key}
-                  className="relative z-10 grid gap-1"
-                  style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
-                >
+                return (
                   <button
+                    key={entry.key}
                     type="button"
                     style={spanStyle}
-                    title={`${def.name} (${fullRange}): ${effectText}`}
+                    title={`${def.name} (D${entry.start}–${entry.end}): ${effectText}`}
                     onClick={() => setSelectedKey(entry.key)}
-                    className={`scf-gantt-bar ${
+                    className={`scf-gantt-bar !py-1.5 !px-2.5 !gap-0.5 ${
                       isNow ? 'scf-gantt-bar-now' : isPast ? 'scf-gantt-bar-past' : ''
                     } ${isSelected ? 'scf-gantt-bar-selected' : ''}`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
-                      <span className="inline-flex items-center gap-1.5 font-display font-bold text-[14px] leading-tight truncate">
-                        <GanttEventIcon eventId={ev.cardId} />
-                        <span className="truncate">{def.name}</span>
-                      </span>
-                      <span className="text-[13px] font-semibold opacity-90 whitespace-nowrap">
-                        {spanLabel}
-                      </span>
+                    <div className="flex items-center gap-1.5 font-display font-bold text-[13.5px] leading-tight min-w-0">
+                      <GanttEventIcon eventId={ev.cardId} />
+                      <span className="truncate">{def.name}</span>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] leading-snug opacity-95">
-                      <span className="truncate">{effectText}</span>
+                    <div className="flex items-center gap-1.5 text-[13px] opacity-90 whitespace-nowrap overflow-hidden">
+                      <span className="truncate">{spanLabel}</span>
                       {ev.target && (
-                        <span className="shrink-0">
-                          <MaterialChip
-                            materialId={ev.target}
-                            label={MATERIAL_META[ev.target].name}
-                            inverted={isNow}
+                        <span className="inline-flex items-center gap-1 shrink-0 font-semibold">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-current inline-block"
+                            style={{ background: MATERIAL_META[ev.target].color }}
                           />
+                          <span>{MATERIAL_META[ev.target].name}</span>
                         </span>
                       )}
                     </div>
                   </button>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Selected / Active event full-text readout inside the chart */}
+      {/* Compact single-line full effect readout */}
       {activeEntry?.event && (
         <div
-          className="rounded-lg border px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[14px]"
+          className="rounded-lg border px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[13.5px]"
           style={{
             background: 'var(--card)',
             borderColor: 'var(--ev-border)',
           }}
         >
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className={activeEntry.kind === 'now' ? 'scf-badge scf-badge-event-solid' : 'scf-badge scf-badge-event'}>
+            <span className={activeEntry.kind === 'now' ? 'scf-badge scf-badge-event-solid !py-0' : 'scf-badge scf-badge-event !py-0'}>
               {activeEntry.kind === 'now'
                 ? 'Active now'
                 : activeEntry.kind === 'past'
@@ -320,7 +311,7 @@ export function EventGantt({
               {EVENT_BY_ID[activeEntry.event.cardId].name}
             </strong>
             <span className="text-[var(--muted)]">
-              (Days {activeEntry.start}–{activeEntry.end})
+              (D{activeEntry.start}–{activeEntry.end})
             </span>
             <span>— {formatEventEffect(activeEntry.event)}</span>
           </div>
