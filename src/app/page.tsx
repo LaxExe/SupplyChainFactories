@@ -6,7 +6,7 @@ import { LobbyScreen } from '@/components/LobbyScreen';
 import { CrateSelectScreen } from '@/components/CrateSelectScreen';
 import type { GameTab } from '@/components/GameHeader';
 import { COMPANIES, GAME_CONSTANTS } from '@/engine';
-import { GameDock, TabIcon } from '@/components/GameDock';
+import { GameDock } from '@/components/GameDock';
 import { FactoryTab } from '@/components/FactoryTab';
 import { PublicTab } from '@/components/PublicTab';
 import { MarketTab } from '@/components/MarketTab';
@@ -131,13 +131,6 @@ export default function HomePage() {
           {/* Top editorial page title */}
           <header className="flex flex-wrap items-center justify-between gap-3 pb-1 border-b" style={{ borderColor: 'var(--rule)' }}>
             <div className="flex items-center gap-3">
-              <span
-                className="w-9 h-9 rounded-xl border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] shrink-0"
-                style={{ background: 'var(--card)', color: 'var(--ink)' }}
-                aria-hidden="true"
-              >
-                <TabIcon id={tab} />
-              </span>
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight capitalize leading-none">
                 {tab}
               </h1>

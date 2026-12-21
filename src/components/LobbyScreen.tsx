@@ -91,73 +91,54 @@ export function LobbyScreen({
         <section className="w-full max-w-2xl mx-auto flex flex-col gap-7">
           {/* Editorial header directly on the warm paper table */}
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div
-                className="w-11 h-11 rounded-xl border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] shrink-0"
-                style={{ background: 'var(--card)' }}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-3xl font-bold leading-tight tracking-tight">
+                  SupplyChainFactories
+                </h1>
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                  title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                  className="w-8 h-8 rounded-full border border-[var(--rule)] flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
+                  style={{ background: 'var(--card)', color: 'var(--ink)' }}
                 >
-                  <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
-                </svg>
+                  {theme === 'light' ? (
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                    </svg>
+                  )}
+                </button>
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-3xl font-bold leading-tight tracking-tight">
-                    SupplyChainFactories
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={onToggleTheme}
-                    aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-                    title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-                    className="w-8 h-8 rounded-full border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] cursor-pointer transition hover:bg-[var(--subtle-bg)]"
-                    style={{ background: 'var(--card)', color: 'var(--ink)' }}
-                  >
-                    {theme === 'light' ? (
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-                      </svg>
-                    ) : (
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-                <p className="text-[14px] text-[var(--muted)]">
-                  {mode === 'firebase'
-                    ? 'Firebase Live · multiplayer ready'
-                    : 'Local Browser Mode · multi-tab ready'}
-                </p>
-              </div>
+              <p className="text-[14px] text-[var(--muted)]">
+                {mode === 'firebase'
+                  ? 'Firebase Live · multiplayer ready'
+                  : 'Local Browser Mode · multi-tab ready'}
+              </p>
             </div>
           </div>
 

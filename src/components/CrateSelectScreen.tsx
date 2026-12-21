@@ -75,7 +75,7 @@ export function CrateSelectScreen({
             onClick={onToggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="w-8 h-8 rounded-full border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] cursor-pointer transition hover:bg-[var(--subtle-bg)]"
+            className="w-8 h-8 rounded-full border border-[var(--rule)] flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
             style={{ background: 'var(--card)', color: 'var(--ink)' }}
           >
             {theme === 'light' ? (

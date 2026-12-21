@@ -356,9 +356,8 @@ export function EventGantt({
           >
             <div className="flex flex-wrap items-center gap-2.5 min-w-0">
               <span
-                className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                className="inline-flex items-center justify-center shrink-0"
                 style={{
-                  background: activeEntry.kind === 'past' ? 'var(--subtle-bg)' : toneMeta.pillBg,
                   color: activeEntry.kind === 'past' ? 'var(--muted)' : toneMeta.accent,
                 }}
               >
