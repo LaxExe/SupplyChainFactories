@@ -102,15 +102,15 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
 
       {/* Compressed single-row 15-day Events Gantt Chart — Amber zone */}
       <section className="scf-zone scf-zone-event flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ev-accent)' }}>
             Events timeline
           </h2>
-          <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
-            {room.currentEvent
-              ? `Day ${room.round} of 15 · Active through Day ${room.currentEvent.endsRound}`
-              : `Day ${room.round} of 15 · First event starts Day 3`}
-          </span>
+          {room.currentEvent && (
+            <span className="scf-badge scf-badge-event-solid">
+              Active · D{room.currentEvent.startsRound}–{room.currentEvent.endsRound}
+            </span>
+          )}
         </div>
 
         <EventGantt
@@ -123,13 +123,13 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
 
       {/* Public Orders — Slate-Teal zone, balanced 3-column horizontal strip */}
       <section className="scf-zone scf-zone-order flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
             Public orders
           </h2>
-          <span className="text-[13px] font-medium" style={{ color: 'var(--ord-accent)' }}>
-            Pick 1 order per night{rushBonus > 0 ? ' · Rush orders +1 pt' : ''}
-          </span>
+          {rushBonus > 0 && (
+            <span className="scf-badge scf-badge-order">Rush orders +1 pt</span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">

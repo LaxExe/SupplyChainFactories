@@ -77,14 +77,9 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
       {/* Machine row — Warm Slate-Grey zone */}
       <section className="scf-zone scf-zone-machine flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--mch-accent)' }}>
-              Machine row
-            </h2>
-            <p className="text-[14px]" style={{ color: 'var(--mch-accent)' }}>
-              Shares your card pick with upgrades and deeds. Bought cards arrive next night.
-            </p>
-          </div>
+          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--mch-accent)' }}>
+            Machine row
+          </h2>
           <span className="scf-badge scf-badge-machine">
             {me.tonightCardPicks.length} of {me.maxCardPicks} card pick{me.maxCardPicks > 1 ? 's' : ''}
             {hasPurchasingOffice ? ' · -$20 off' : ''}
@@ -143,13 +138,10 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
 
       {/* Upgrades & Deeds — Forest Sage zone */}
       <section className="scf-zone scf-zone-upgrade flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-xl font-bold" style={{ color: 'var(--upg-accent)' }}>
             Upgrades &amp; Deeds
           </h2>
-          <span className="text-[13px] font-medium" style={{ color: 'var(--upg-accent)' }}>
-            Factory upgrades apply immediately when delivered · Deeds add +1 pt at reveal
-          </span>
         </div>
 
         <div className="flex flex-wrap gap-5 items-start">
@@ -222,7 +214,7 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
                 markFilled={deedsPickedCount > 0}
                 art="deed"
                 name="Deed"
-                rule="Buy 1 point, using your card pick for the night."
+                rule="Worth 1 point."
                 footerLeft="Next"
                 footerRight={nextDeedPrice !== null ? `$${nextDeedPrice}` : 'Maxed'}
                 picked={deedsPickedCount > 0}
@@ -272,16 +264,18 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
       {/* Vendor — Terracotta zone */}
       <section className="scf-zone scf-zone-vendor flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-xl font-bold" style={{ color: 'var(--vnd-accent)' }}>
               Vendor
             </h2>
-            <p className="text-[14px]" style={{ color: 'var(--vnd-accent)' }}>
+            <span className="scf-badge scf-badge-vendor">
               {room.vendorPrices.vendorClosed
-                ? 'Vendor is closed for buying right now (selling still works).'
-                : `Raw materials $${me.vendorRawPrice} each · ${vendorRemaining} of ${me.vendorBuyLimit} buys left tonight`}
-              {room.vendorPrices.surplusSale ? ' · Surplus sale: buys at full value!' : ''}
-            </p>
+                ? 'Closed'
+                : `$${me.vendorRawPrice}/raw · ${vendorRemaining} left`}
+            </span>
+            {room.vendorPrices.surplusSale && (
+              <span className="scf-badge scf-badge-upgrade">Surplus sale: full value</span>
+            )}
           </div>
           <span className="scf-badge scf-badge-vendor font-display">
             Unreserved: ${me.availableCash}
@@ -345,9 +339,7 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
         >
           <div className="text-[14px]">
             {selectedVendorUnits === 0 ? (
-              <span className="text-[var(--muted)]">
-                Pick quantities (1–{me.vendorBuyLimit}) underneath the raw cards above.
-              </span>
+              <span className="text-[var(--muted)]">Select quantities above</span>
             ) : (
               <span>
                 Buying{' '}

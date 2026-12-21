@@ -116,9 +116,7 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
           {myOpenPosts.length === 0 ? (
             <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
               <ContractEmptyArt kind="posts" />
-              <p className="text-[14px]">
-                You have no open posts right now. Use the form on the right to post anonymously.
-              </p>
+              <p className="text-[14px]">No open posts.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -208,9 +206,7 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
           {marketPosts.length === 0 ? (
             <div className="flex items-center gap-4 py-2 text-[var(--muted)]">
               <ContractEmptyArt kind="market" />
-              <p className="text-[14px]">
-                No rival posts on the market tonight.
-              </p>
+              <p className="text-[14px]">No open market posts.</p>
             </div>
           ) : (
             <div className="flex flex-wrap gap-5">
@@ -525,7 +521,7 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
                       markFilled
                       art={info.art}
                       name={info.name}
-                      rule={`${info.rule} · Partner anonymous`}
+                      rule={info.rule}
                       footerLeft={statusLabel}
                       footerRight={footerRight}
                     />
@@ -684,9 +680,6 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
               </span>
               <div>
                 <h2 className="font-display text-xl font-bold leading-tight">New contract</h2>
-                <p className="text-[13px] text-[var(--muted)]">
-                  Posted anonymously. Offers arrive tomorrow night.
-                </p>
               </div>
             </div>
             <span className="scf-badge scf-badge-contract shrink-0">

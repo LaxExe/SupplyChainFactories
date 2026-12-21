@@ -46,11 +46,21 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
   const canFillPrivate = privateOrder ? hasEnoughGoods(me.stock, privateOrder.needs) : false;
   const privatePicked = me.tonightOrderPick?.kind === 'private';
 
-  const renderStockGroup = (title: string, materials: MaterialId[]) => (
-    <div className="flex flex-col gap-2.5">
-      <h3 className="text-[13px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-        {title}
-      </h3>
+  const renderStockGroup = (
+    title: string,
+    materials: MaterialId[],
+    zoneClass: string,
+    accentVar: string,
+    badgeClass: string,
+    unitValue: number
+  ) => (
+    <div className={`scf-zone ${zoneClass} flex flex-col gap-3.5 h-full`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-lg font-bold" style={{ color: accentVar }}>
+          {title}
+        </h3>
+        <span className={`scf-badge ${badgeClass} font-display`}>${unitValue}</span>
+      </div>
       <div className="flex flex-wrap gap-4">
         {materials.map((mat) => {
           const meta = MATERIAL_META[mat];
@@ -130,9 +140,6 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
             <p className="font-display font-bold" style={{ color: 'var(--ord-accent)' }}>
               Private client: choose 1 private order
             </p>
-            <p className="text-[14px]">
-              If you finalize without choosing, you keep the first card drawn.
-            </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {me.privateOrderCandidates.map((oid) => {
@@ -153,15 +160,13 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
       )}
 
       {/* Top natural command strip: Private Order + Mines & Upgrades */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="scf-zone scf-zone-order lg:col-span-6 flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="scf-zone scf-zone-order lg:col-span-6 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
               Private order
             </h2>
-            <span className="text-[13px] font-medium" style={{ color: 'var(--ord-accent)' }}>
-              Uncontested · scores card points − 1
-            </span>
+            <span className="scf-badge scf-badge-order">−1 pt</span>
           </div>
           {privateOrder ? (
             <OrderTicket
@@ -190,9 +195,11 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
           )}
         </section>
 
-        <section className="flex flex-col gap-3 lg:col-span-6 pt-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-lg font-bold">Daily mines &amp; upgrades</h2>
+        <section className="scf-zone scf-zone-upgrade flex flex-col gap-3 lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
+              Daily mines &amp; upgrades
+            </h2>
             {me.lastDayReport && (
               <button
                 type="button"
@@ -262,14 +269,13 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
         </section>
       </div>
 
-      {/* Machines — laid directly on the warm paper tabletop */}
-      <section className="flex flex-col gap-4">
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b"
-          style={{ borderColor: 'var(--rule)' }}
-        >
-          <h2 className="font-display text-xl font-bold">Machines</h2>
-          <span className="scf-badge">
+      {/* Machines — Market-style slate-grey zone */}
+      <section className="scf-zone scf-zone-machine flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--mch-accent)' }}>
+            Machines
+          </h2>
+          <span className="scf-badge scf-badge-machine">
             {me.machines.length} of {me.maxSlots} slots
           </span>
         </div>
@@ -498,26 +504,39 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
         </section>
       )}
 
-      {/* Stock — naturally grouped on the table */}
-      <section className="flex flex-col gap-5">
-        <div
-          className="flex flex-wrap items-baseline justify-between gap-2 pb-1.5 border-b"
-          style={{ borderColor: 'var(--rule)' }}
-        >
-          <h2 className="font-display text-xl font-bold">Stock</h2>
-          <span className="text-[13px] text-[var(--muted)]">
-            No storage limit · Material colours mark each tier
-          </span>
-        </div>
+      {/* Stock — color-coded tier zones */}
+      <section className="flex flex-col gap-4">
+        <h2 className="font-display text-xl font-bold">Stock</h2>
 
-        <div className="flex flex-col gap-6">
-          {renderStockGroup('Raw ores', RAW_MATERIALS)}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="flex flex-col gap-5">
+          {renderStockGroup(
+            'Raw ores',
+            RAW_MATERIALS,
+            'scf-zone-raw',
+            'var(--raw-accent)',
+            'scf-badge-raw',
+            10
+          )}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
             <div className="xl:col-span-8">
-              {renderStockGroup('Products', PRODUCT_MATERIALS)}
+              {renderStockGroup(
+                'Products',
+                PRODUCT_MATERIALS,
+                'scf-zone-product',
+                'var(--prd-accent)',
+                'scf-badge-product',
+                40
+              )}
             </div>
             <div className="xl:col-span-4">
-              {renderStockGroup('Advanced goods', ADVANCED_MATERIALS)}
+              {renderStockGroup(
+                'Advanced goods',
+                ADVANCED_MATERIALS,
+                'scf-zone-advanced',
+                'var(--adv-accent)',
+                'scf-badge-advanced',
+                80
+              )}
             </div>
           </div>
         </div>
