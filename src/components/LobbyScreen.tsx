@@ -61,7 +61,9 @@ export function LobbyScreen({
                 SupplyChainFactories
               </h1>
               <p className="text-[14px] text-[var(--muted)]">
-                {mode === 'firebase' ? 'Firebase Live' : 'Local Dev Mode · multi-tab ready'}
+                {mode === 'firebase'
+                  ? 'Firebase Live · multiplayer ready'
+                  : 'Local Browser Mode · multi-tab ready'}
               </p>
             </div>
           </div>

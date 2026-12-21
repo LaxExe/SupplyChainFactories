@@ -1,7 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ClientGameView, GameAction } from '@/engine';
+import {
+  ensureAnonymousSignIn,
+  getFirebaseClient,
+  isFirebaseClientConfigured,
+} from '@/lib/firebaseClient';
+import {
+  firestoreCreateRoom,
+  firestoreJoinRoom,
+  firestoreSendAction,
+  firestoreSubscribeRoom,
+} from '@/lib/firestoreClientStore';
+import {
+  localCreateRoom,
+  localJoinRoom,
+  localSendAction,
+  localSubscribeRoom,
+} from '@/lib/browserLocalStore';
 
 function getOrCreateTabPlayerId(): string {
   if (typeof window === 'undefined') return 'server';
@@ -19,23 +36,49 @@ export function useGameRoom() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [view, setView] = useState<ClientGameView | null>(null);
   const [mode, setMode] = useState<'firebase' | 'local'>('local');
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const eventSourceRef = useRef<EventSource | null>(null);
 
+  // Initialize theme + auth (Firebase Anonymous Auth if configured, else local tab ID)
   useEffect(() => {
-    const pid = getOrCreateTabPlayerId();
-    setPlayerId(pid);
+    let cancelled = false;
     const savedTheme = window.localStorage.getItem('scf_theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
       setTheme(savedTheme);
       document.documentElement.setAttribute('data-theme', savedTheme);
     }
+
     const savedRoom = window.sessionStorage.getItem('scf_room_id');
-    if (savedRoom) {
-      setRoomId(savedRoom);
-    }
+
+    const init = async () => {
+      if (isFirebaseClientConfigured()) {
+        try {
+          const session = await ensureAnonymousSignIn();
+          if (!cancelled && session) {
+            setPlayerId(session.uid);
+            setMode('firebase');
+            if (savedRoom) setRoomId(savedRoom);
+            setReady(true);
+            return;
+          }
+        } catch {
+          // Gracefully fall back to local multi-tab store if Auth fails (e.g. offline/domain not allowed)
+        }
+      }
+      if (!cancelled) {
+        setPlayerId(getOrCreateTabPlayerId());
+        setMode('local');
+        if (savedRoom) setRoomId(savedRoom);
+        setReady(true);
+      }
+    };
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -45,139 +88,99 @@ export function useGameRoom() {
     }
   }, [theme]);
 
+  // Real-time room subscription (Firestore onSnapshot or BroadcastChannel/localStorage)
+  useEffect(() => {
+    if (!ready || !roomId || !playerId) return;
+
+    const handleMissing = () => {
+      window.sessionStorage.removeItem('scf_room_id');
+      setRoomId(null);
+      setView(null);
+    };
+
+    if (mode === 'firebase') {
+      const client = getFirebaseClient();
+      if (!client) return;
+      return firestoreSubscribeRoom(client.db, roomId, playerId, setView, handleMissing);
+    }
+
+    return localSubscribeRoom(roomId, playerId, setView, handleMissing);
+  }, [ready, mode, roomId, playerId]);
+
+  const clearError = useCallback(() => setError(null), []);
+
   const toggleTheme = useCallback(async () => {
     const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
     if (roomId && playerId) {
-      try {
-        await fetch(`/api/rooms/${roomId}/action`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-player-id': playerId,
-          },
-          body: JSON.stringify({ action: { type: 'setTheme', theme: next } }),
-        });
-      } catch {
-        // ignore theme sync errors
+      if (mode === 'firebase') {
+        const client = getFirebaseClient();
+        if (client) {
+          await firestoreSendAction(client.db, roomId, playerId, {
+            type: 'setTheme',
+            theme: next,
+          }).catch(() => undefined);
+        }
+      } else {
+        localSendAction(roomId, playerId, { type: 'setTheme', theme: next });
       }
     }
-  }, [theme, roomId, playerId]);
-
-  // Subscribe to real-time updates when inside a room
-  useEffect(() => {
-    if (!roomId || !playerId) return;
-
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
-
-    const es = new EventSource(
-      `/api/rooms/${encodeURIComponent(roomId)}/stream?uid=${encodeURIComponent(playerId)}`
-    );
-    eventSourceRef.current = es;
-
-    es.onmessage = (evt) => {
-      try {
-        const parsed = JSON.parse(evt.data) as { view?: ClientGameView; mode?: 'firebase' | 'local' };
-        if (parsed.view) setView(parsed.view);
-        if (parsed.mode) setMode(parsed.mode);
-      } catch {
-        // ignore malformed heartbeat
-      }
-    };
-
-    es.onerror = () => {
-      // Fallback poll once in case SSE restarted
-      fetch(`/api/rooms/${encodeURIComponent(roomId)}`, {
-        headers: { 'x-player-id': playerId },
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.view) setView(data.view);
-          if (data?.mode) setMode(data.mode);
-          if (!data) {
-            window.sessionStorage.removeItem('scf_room_id');
-            setRoomId(null);
-            setView(null);
-          }
-        })
-        .catch(() => undefined);
-    };
-
-    return () => {
-      es.close();
-      eventSourceRef.current = null;
-    };
-  }, [roomId, playerId]);
-
-  const clearError = useCallback(() => setError(null), []);
+  }, [theme, roomId, playerId, mode]);
 
   const createRoom = useCallback(
     async (displayName: string) => {
+      if (!playerId) return false;
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch('/api/rooms', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-player-id': playerId,
-          },
-          body: JSON.stringify({ displayName }),
-        });
-        const data = await res.json();
+        const res =
+          mode === 'firebase' && getFirebaseClient()
+            ? await firestoreCreateRoom(getFirebaseClient()!.db, playerId, displayName)
+            : localCreateRoom(playerId, displayName);
         if (!res.ok) {
-          setError(data.error ?? 'Could not create room.');
+          setError(res.error);
           return false;
         }
-        window.sessionStorage.setItem('scf_room_id', data.roomId);
-        setRoomId(data.roomId);
-        setMode(data.mode ?? 'local');
-        setView(data.view);
+        window.sessionStorage.setItem('scf_room_id', res.roomId);
+        setRoomId(res.roomId);
+        setView(res.view);
         return true;
-      } catch {
-        setError('Network error creating room.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not create room.');
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [playerId]
+    [playerId, mode]
   );
 
   const joinRoom = useCallback(
     async (roomCode: string, displayName: string) => {
+      if (!playerId) return false;
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch('/api/rooms/join', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-player-id': playerId,
-          },
-          body: JSON.stringify({ roomCode, displayName }),
-        });
-        const data = await res.json();
+        const res =
+          mode === 'firebase' && getFirebaseClient()
+            ? await firestoreJoinRoom(getFirebaseClient()!.db, playerId, roomCode, displayName)
+            : localJoinRoom(playerId, roomCode, displayName);
         if (!res.ok) {
-          setError(data.error ?? 'Could not join room.');
+          setError(res.error);
           return false;
         }
-        window.sessionStorage.setItem('scf_room_id', data.roomId);
-        setRoomId(data.roomId);
-        setMode(data.mode ?? 'local');
-        setView(data.view);
+        window.sessionStorage.setItem('scf_room_id', res.roomId);
+        setRoomId(res.roomId);
+        setView(res.view);
         return true;
-      } catch {
-        setError('Network error joining room.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not join room.');
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [playerId]
+    [playerId, mode]
   );
 
   const sendAction = useCallback(
@@ -186,29 +189,24 @@ export function useGameRoom() {
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/action`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-player-id': playerId,
-          },
-          body: JSON.stringify({ action }),
-        });
-        const data = await res.json();
+        const res =
+          mode === 'firebase' && getFirebaseClient()
+            ? await firestoreSendAction(getFirebaseClient()!.db, roomId, playerId, action)
+            : localSendAction(roomId, playerId, action);
         if (!res.ok) {
-          setError(data.error ?? 'Action failed.');
+          setError(res.error);
           return { ok: false };
         }
-        if (data.view) setView(data.view);
-        return { ok: true, triggeredReveal: Boolean(data.triggeredReveal) };
-      } catch {
-        setError('Network error sending action.');
+        setView(res.view);
+        return { ok: true, triggeredReveal: res.triggeredReveal };
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Action failed.');
         return { ok: false };
       } finally {
         setBusy(false);
       }
     },
-    [roomId, playerId]
+    [roomId, playerId, mode]
   );
 
   const leaveRoom = useCallback(() => {
@@ -223,6 +221,7 @@ export function useGameRoom() {
     roomId,
     view,
     mode,
+    ready,
     error,
     busy,
     theme,
