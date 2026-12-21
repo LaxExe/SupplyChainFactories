@@ -3,7 +3,7 @@
 import React from 'react';
 import { COMPANIES, GAME_CONSTANTS, type ClientGameView } from '@/engine';
 
-export type GameTab = 'factory' | 'public' | 'contracts';
+export type GameTab = 'factory' | 'public' | 'market' | 'contracts';
 
 interface GameHeaderProps {
   view: ClientGameView;

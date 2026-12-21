@@ -17,8 +17,8 @@ interface GameDockProps {
 
 function TabIcon({ id }: { id: GameTab }) {
   const props = {
-    width: 18,
-    height: 18,
+    width: 17,
+    height: 17,
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
@@ -36,6 +36,14 @@ function TabIcon({ id }: { id: GameTab }) {
     );
   }
   if (id === 'public') {
+    return (
+      <svg {...props}>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M8 9h8M8 13h8M8 17h5" />
+      </svg>
+    );
+  }
+  if (id === 'market') {
     return (
       <svg {...props}>
         <path d="M3 9h18l-1.5 11h-15z" />
@@ -70,28 +78,38 @@ export function GameDock({
   return (
     <div className="fixed inset-x-0 bottom-4 z-40 px-4 sm:px-6 pointer-events-none">
       <div className="max-w-[1440px] mx-auto flex flex-wrap items-end justify-between gap-3">
-        {/* Bottom-left: subtle company/room stamp + Dark/Light toggle above large nav dock */}
+        {/* Bottom-left: company/name/room stamp with integrated Sun/Moon theme toggle + 4-tab nav dock */}
         <div className="pointer-events-auto flex flex-col items-start gap-2">
-          <div className="flex items-center gap-2">
-            <div
-              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[var(--ink)] px-3.5 py-1 text-[13px] font-semibold shadow-[2px_2px_0_var(--ink)]"
-              style={{ background: 'var(--card)', color: 'var(--ink)' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
-              </svg>
-              <span className="font-display font-bold">{company?.name ?? 'Factory'}</span>
-              <span className="text-[var(--muted)]">
-                · {view.me.displayName} · {view.room.roomCode}
-              </span>
-            </div>
-
+          <div
+            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[var(--ink)] pl-3.5 pr-1.5 py-1 text-[13px] font-semibold shadow-[2px_2px_0_var(--ink)]"
+            style={{ background: 'var(--card)', color: 'var(--ink)' }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
+            </svg>
+            <span className="font-display font-bold">{company?.name ?? 'Factory'}</span>
+            <span className="text-[var(--muted)]">
+              · {view.me.displayName} · {view.room.roomCode}
+            </span>
+            <span className="w-px h-4 mx-0.5" style={{ background: 'var(--rule)' }} aria-hidden="true" />
             <button
               type="button"
-              className="scf-btn scf-btn-sm shadow-[2px_2px_0_var(--ink)]"
               onClick={onToggleTheme}
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
+              style={{ color: 'var(--ink)' }}
             >
-              {theme === 'light' ? 'Dark' : 'Light'}
+              {theme === 'light' ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </svg>
+              )}
             </button>
           </div>
 
@@ -100,6 +118,7 @@ export function GameDock({
               [
                 { id: 'factory', label: 'Factory' },
                 { id: 'public', label: 'Public' },
+                { id: 'market', label: 'Market' },
                 { id: 'contracts', label: 'Contracts' },
               ] as const
             ).map((t) => (
@@ -117,7 +136,7 @@ export function GameDock({
           </nav>
         </div>
 
-        {/* Bottom-right: large floating Night / Cash / Points / Reveal / Theme / Finalize dock */}
+        {/* Bottom-right: large floating Night / Cash / Points / Reveal / Finalize dock */}
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
           <div className="scf-dock">
             <span className="scf-dock-stat">

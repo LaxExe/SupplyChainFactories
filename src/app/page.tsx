@@ -8,6 +8,7 @@ import type { GameTab } from '@/components/GameHeader';
 import { GameDock } from '@/components/GameDock';
 import { FactoryTab } from '@/components/FactoryTab';
 import { PublicTab } from '@/components/PublicTab';
+import { MarketTab } from '@/components/MarketTab';
 import { ContractsTab } from '@/components/ContractsTab';
 import { RevealScreen } from '@/components/RevealScreen';
 import { GameOverScreen } from '@/components/GameOverScreen';
@@ -146,6 +147,9 @@ export default function HomePage() {
           )}
           {tab === 'public' && (
             <PublicTab view={view} busy={busy} onAction={sendAction} />
+          )}
+          {tab === 'market' && (
+            <MarketTab view={view} busy={busy} onAction={sendAction} />
           )}
           {tab === 'contracts' && (
             <ContractsTab view={view} busy={busy} onAction={sendAction} />
