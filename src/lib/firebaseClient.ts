@@ -1,12 +1,19 @@
 'use client';
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
+import {
+  browserSessionPersistence,
+  getAuth,
+  setPersistence,
+  signInAnonymously,
+  type Auth,
+} from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
+let persistencePromise: Promise<void> | null = null;
 
 export function isFirebaseClientConfigured(): boolean {
   return Boolean(
@@ -40,9 +47,19 @@ export function getFirebaseClient(): {
   return { app: appInstance, auth: authInstance!, db: dbInstance! };
 }
 
+/**
+ * Uses browserSessionPersistence so each browser tab keeps its own independent
+ * Firebase Auth UID (supporting both multi-tab local testing and multi-device play).
+ */
 export async function ensureAnonymousSignIn(): Promise<{ uid: string; token: string } | null> {
   const client = getFirebaseClient();
   if (!client) return null;
+  if (!persistencePromise) {
+    persistencePromise = setPersistence(client.auth, browserSessionPersistence).catch(
+      () => undefined
+    );
+  }
+  await persistencePromise;
   const user = client.auth.currentUser ?? (await signInAnonymously(client.auth)).user;
   const token = await user.getIdToken();
   return { uid: user.uid, token };
