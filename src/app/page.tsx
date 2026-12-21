@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useGameRoom } from '@/hooks/useGameRoom';
 import { LobbyScreen } from '@/components/LobbyScreen';
 import { CrateSelectScreen } from '@/components/CrateSelectScreen';
-import { GameHeader, type GameTab } from '@/components/GameHeader';
+import type { GameTab } from '@/components/GameHeader';
+import { GameDock } from '@/components/GameDock';
 import { FactoryTab } from '@/components/FactoryTab';
 import { PublicTab } from '@/components/PublicTab';
 import { ContractsTab } from '@/components/ContractsTab';
@@ -121,28 +122,10 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative min-h-screen pb-48">
+    <div className="relative min-h-screen pb-56">
       <SceneBackdrop scene={tab} />
       <div className="relative z-10">
-        <GameHeader
-          view={view}
-          tab={tab}
-          onChangeTab={(next) => {
-            clearError();
-            setTab(next);
-          }}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          busy={busy}
-          onToggleFinalize={async () => {
-            await sendAction({
-              type: view.me.finalized ? 'unfinalize' : 'finalize',
-            });
-          }}
-          onOpenReveal={() => setShowReveal(true)}
-        />
-
-        <main className="max-w-7xl mx-auto px-4 pt-3 flex flex-col gap-4">
+        <main className="max-w-7xl mx-auto px-4 pt-6 flex flex-col gap-4">
           {error && (
             <div className="scf-panel p-3 border-dashed flex items-center justify-between gap-3 text-[14px] font-medium">
               <span>{error}</span>
@@ -169,6 +152,24 @@ export default function HomePage() {
           )}
         </main>
       </div>
+
+      <GameDock
+        view={view}
+        tab={tab}
+        onChangeTab={(next) => {
+          clearError();
+          setTab(next);
+        }}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        busy={busy}
+        onToggleFinalize={async () => {
+          await sendAction({
+            type: view.me.finalized ? 'unfinalize' : 'finalize',
+          });
+        }}
+        onOpenReveal={() => setShowReveal(true)}
+      />
     </div>
   );
 }

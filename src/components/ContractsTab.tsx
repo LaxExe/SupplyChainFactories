@@ -675,7 +675,7 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
       </div>
 
       {/* Right sticky New Contract form */}
-      <aside className="lg:col-span-4 lg:sticky lg:top-[84px]">
+      <aside className="lg:col-span-4 lg:sticky lg:top-6">
         <div className="scf-panel p-5 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">

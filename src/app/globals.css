@@ -609,3 +609,97 @@ body {
   border-color: var(--ctr-border);
   color: var(--ctr-accent);
 }
+
+/* Large floating bottom HUD docks */
+.scf-dock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 9999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 6px;
+}
+
+@media (max-width: 640px) {
+  .scf-dock {
+    border-radius: 20px;
+  }
+}
+
+.scf-dock-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.scf-dock-tab:hover:not(.is-active) {
+  background: var(--subtle-bg);
+}
+
+.scf-dock-tab.is-active {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.scf-dock-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--rule);
+  background: var(--table);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.scf-dock-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 11px 22px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--card);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.scf-dock-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.scf-dock-cta.is-undo {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.scf-dock-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
