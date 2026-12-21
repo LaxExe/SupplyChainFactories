@@ -259,22 +259,24 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
         </section>
       </div>
 
-      {/* Machine row — open directly on the warm paper tabletop */}
-      <section className="flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+      {/* Machine row — Warm Slate-Grey zone matching Upgrades & Deeds */}
+      <section className="scf-zone scf-zone-machine flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold">Machine row</h2>
-            <p className="text-[14px] text-[var(--muted)]">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--mch-accent)' }}>
+              Machine row
+            </h2>
+            <p className="text-[14px]" style={{ color: 'var(--mch-accent)' }}>
               Shares your card pick with upgrades and deeds. Bought cards arrive next night.
             </p>
           </div>
-          <span className="scf-badge">
+          <span className="scf-badge scf-badge-machine">
             {me.tonightCardPicks.length} of {me.maxCardPicks} card pick{me.maxCardPicks > 1 ? 's' : ''}
             {hasPurchasingOffice ? ' · -$20 off' : ''}
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-5">
+        <div className="flex flex-wrap gap-5 items-start">
           {room.machineRow.map((slot, pos) => {
             const m = MACHINE_BY_ID[slot.cardId];
             const price = rowDiscount(slot.price);

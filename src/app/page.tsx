@@ -10,6 +10,7 @@ import { PublicTab } from '@/components/PublicTab';
 import { ContractsTab } from '@/components/ContractsTab';
 import { RevealScreen } from '@/components/RevealScreen';
 import { GameOverScreen } from '@/components/GameOverScreen';
+import { SceneBackdrop } from '@/components/SceneBackdrop';
 
 export default function HomePage() {
   const {
@@ -41,101 +42,133 @@ export default function HomePage() {
 
   if (!view || view.room.phase === 'lobby') {
     return (
-      <LobbyScreen
-        view={view}
-        mode={mode}
-        busy={busy}
-        error={error}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onCreateRoom={createRoom}
-        onJoinRoom={joinRoom}
-        onStartGame={async () => {
-          await sendAction({ type: 'startGame' });
-        }}
-        onLeaveRoom={leaveRoom}
-      />
+      <div className="relative min-h-screen">
+        <SceneBackdrop scene="factory" />
+        <div className="relative z-10 pb-32">
+          <LobbyScreen
+            view={view}
+            mode={mode}
+            busy={busy}
+            error={error}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onCreateRoom={createRoom}
+            onJoinRoom={joinRoom}
+            onStartGame={async () => {
+              await sendAction({ type: 'startGame' });
+            }}
+            onLeaveRoom={leaveRoom}
+          />
+        </div>
+      </div>
     );
   }
 
   if (view.room.phase === 'crate') {
     return (
-      <CrateSelectScreen
-        view={view}
-        busy={busy}
-        error={error}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onChooseCrate={async (choice) => {
-          await sendAction({ type: 'chooseCrate', choice });
-        }}
-      />
+      <div className="relative min-h-screen">
+        <SceneBackdrop scene="factory" />
+        <div className="relative z-10 pb-44">
+          <CrateSelectScreen
+            view={view}
+            busy={busy}
+            error={error}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onChooseCrate={async (choice) => {
+              await sendAction({ type: 'chooseCrate', choice });
+            }}
+          />
+        </div>
+      </div>
     );
   }
 
   if (view.room.phase === 'finished') {
     if (showReveal && view.room.lastReveal) {
-      return <RevealScreen view={view} onClose={() => setShowReveal(false)} />;
+      return (
+        <div className="relative min-h-screen">
+          <SceneBackdrop scene="public" />
+          <div className="relative z-10 pb-44">
+            <RevealScreen view={view} onClose={() => setShowReveal(false)} />
+          </div>
+        </div>
+      );
     }
     return (
-      <GameOverScreen
-        view={view}
-        onBackToLobby={leaveRoom}
-        onViewFinalReveal={() => setShowReveal(true)}
-      />
+      <div className="relative min-h-screen">
+        <SceneBackdrop scene="public" />
+        <div className="relative z-10 pb-44">
+          <GameOverScreen
+            view={view}
+            onBackToLobby={leaveRoom}
+            onViewFinalReveal={() => setShowReveal(true)}
+          />
+        </div>
+      </div>
     );
   }
 
   if (showReveal && view.room.lastReveal) {
-    return <RevealScreen view={view} onClose={() => setShowReveal(false)} />;
+    return (
+      <div className="relative min-h-screen">
+        <SceneBackdrop scene="public" />
+        <div className="relative z-10 pb-44">
+          <RevealScreen view={view} onClose={() => setShowReveal(false)} />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen pb-14">
-      <GameHeader
-        view={view}
-        tab={tab}
-        onChangeTab={(next) => {
-          clearError();
-          setTab(next);
-        }}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        busy={busy}
-        onToggleFinalize={async () => {
-          await sendAction({
-            type: view.me.finalized ? 'unfinalize' : 'finalize',
-          });
-        }}
-        onOpenReveal={() => setShowReveal(true)}
-      />
+    <div className="relative min-h-screen pb-48">
+      <SceneBackdrop scene={tab} />
+      <div className="relative z-10">
+        <GameHeader
+          view={view}
+          tab={tab}
+          onChangeTab={(next) => {
+            clearError();
+            setTab(next);
+          }}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          busy={busy}
+          onToggleFinalize={async () => {
+            await sendAction({
+              type: view.me.finalized ? 'unfinalize' : 'finalize',
+            });
+          }}
+          onOpenReveal={() => setShowReveal(true)}
+        />
 
-      <main className="max-w-7xl mx-auto px-4 pt-3 flex flex-col gap-4">
-        {error && (
-          <div className="scf-panel p-3 border-dashed flex items-center justify-between gap-3 text-[14px] font-medium">
-            <span>{error}</span>
-            <button type="button" className="scf-btn scf-btn-sm" onClick={clearError}>
-              Dismiss
-            </button>
-          </div>
-        )}
+        <main className="max-w-7xl mx-auto px-4 pt-3 flex flex-col gap-4">
+          {error && (
+            <div className="scf-panel p-3 border-dashed flex items-center justify-between gap-3 text-[14px] font-medium">
+              <span>{error}</span>
+              <button type="button" className="scf-btn scf-btn-sm" onClick={clearError}>
+                Dismiss
+              </button>
+            </div>
+          )}
 
-        {view.me.finalized && (
-          <div className="scf-panel p-3 text-[14px] font-medium">
-            Your choices are locked for Night {view.room.round}. You can undo Finalize until the last player finalizes.
-          </div>
-        )}
+          {view.me.finalized && (
+            <div className="scf-panel p-3 text-[14px] font-medium">
+              Your choices are locked for Night {view.room.round}. You can undo Finalize until the last player finalizes.
+            </div>
+          )}
 
-        {tab === 'factory' && (
-          <FactoryTab view={view} busy={busy} onAction={sendAction} />
-        )}
-        {tab === 'public' && (
-          <PublicTab view={view} busy={busy} onAction={sendAction} />
-        )}
-        {tab === 'contracts' && (
-          <ContractsTab view={view} busy={busy} onAction={sendAction} />
-        )}
-      </main>
+          {tab === 'factory' && (
+            <FactoryTab view={view} busy={busy} onAction={sendAction} />
+          )}
+          {tab === 'public' && (
+            <PublicTab view={view} busy={busy} onAction={sendAction} />
+          )}
+          {tab === 'contracts' && (
+            <ContractsTab view={view} busy={busy} onAction={sendAction} />
+          )}
+        </main>
+      </div>
     </div>
   );
 }

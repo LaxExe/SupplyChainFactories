@@ -14,6 +14,7 @@ import {
 } from '@/engine';
 import { formatContractTerms } from '@/lib/formatters';
 import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
+import { ContractEmptyArt } from './SceneBackdrop';
 
 interface ContractsTabProps {
   view: ClientGameView;
@@ -113,9 +114,12 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
             Offers on your posts
           </h2>
           {myOpenPosts.length === 0 ? (
-            <p className="text-[14px]" style={{ color: 'var(--ctr-accent)' }}>
-              You have no open posts right now. Use the form on the right to post anonymously.
-            </p>
+            <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
+              <ContractEmptyArt kind="posts" />
+              <p className="text-[14px]">
+                You have no open posts right now. Use the form on the right to post anonymously.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
               {myOpenPosts.map((post) => {
@@ -202,9 +206,12 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
           </div>
 
           {marketPosts.length === 0 ? (
-            <p className="text-[14px] text-[var(--muted)]">
-              No rival posts on the market tonight.
-            </p>
+            <div className="flex items-center gap-4 py-2 text-[var(--muted)]">
+              <ContractEmptyArt kind="market" />
+              <p className="text-[14px]">
+                No rival posts on the market tonight.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-wrap gap-5">
               {marketPosts.map((post) => {
@@ -671,11 +678,16 @@ export function ContractsTab({ view, busy, onAction }: ContractsTabProps) {
       <aside className="lg:col-span-4 lg:sticky lg:top-[84px]">
         <div className="scf-panel p-5 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-display text-xl font-bold">New contract</h2>
-              <p className="text-[13px] text-[var(--muted)]">
-                Posted anonymously. Offers arrive tomorrow night.
-              </p>
+            <div className="flex items-start gap-2.5">
+              <span style={{ color: 'var(--ctr-accent)' }}>
+                <ContractEmptyArt kind="new" />
+              </span>
+              <div>
+                <h2 className="font-display text-xl font-bold leading-tight">New contract</h2>
+                <p className="text-[13px] text-[var(--muted)]">
+                  Posted anonymously. Offers arrive tomorrow night.
+                </p>
+              </div>
             </div>
             <span className="scf-badge scf-badge-contract shrink-0">
               {me.openPostsCount}/{GAME_CONSTANTS.MAX_OPEN_POSTS}

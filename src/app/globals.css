@@ -9,6 +9,7 @@
   --rule: #D6D0C4;
   --subtle-bg: #E5DFD2;
   --shadow-soft: rgba(21, 21, 21, 0.14);
+  --dot: rgba(21, 21, 21, 0.055);
 
   /* Events (Amber / Ochre) */
   --ev-bg: #FBF1DC;
@@ -21,6 +22,12 @@
   --ord-border: #4A7C9B;
   --ord-accent: #19546E;
   --ord-pill: #D0E4EE;
+
+  /* Machine Row (Warm Slate-Grey) */
+  --mch-bg: #E5E4DF;
+  --mch-border: #8E8C84;
+  --mch-accent: #3A3935;
+  --mch-pill: #D8D6CF;
 
   /* Upgrades & Deeds (Forest Sage) */
   --upg-bg: #E7F1EA;
@@ -49,6 +56,7 @@
   --rule: #3A3832;
   --subtle-bg: #2B2925;
   --shadow-soft: rgba(0, 0, 0, 0.45);
+  --dot: rgba(243, 240, 232, 0.05);
 
   /* Events (Amber / Ochre) */
   --ev-bg: #2A2216;
@@ -61,6 +69,12 @@
   --ord-border: #3A667E;
   --ord-accent: #6EC0E0;
   --ord-pill: #20343E;
+
+  /* Machine Row (Warm Slate-Grey) */
+  --mch-bg: #222220;
+  --mch-border: #5C5B54;
+  --mch-accent: #D6D3C9;
+  --mch-pill: #302F2B;
 
   /* Upgrades & Deeds (Forest Sage) */
   --upg-bg: #18251E;
@@ -90,6 +104,8 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--table);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 20px 20px;
   color: var(--ink);
   font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
   font-size: 15px;
@@ -110,7 +126,7 @@ body {
   box-shadow: 3px 3px 0 var(--ink);
 }
 
-/* Subtle tinted tabletop zones (replaces heavy stacked black boxes) */
+/* Subtle tinted tabletop zones with slight translucency so backdrop line art shows softly behind */
 .scf-zone {
   border-radius: 14px;
   border: 1px solid var(--rule);
@@ -118,28 +134,51 @@ body {
 }
 
 .scf-zone-event {
-  background: var(--ev-bg);
+  background: color-mix(in srgb, var(--ev-bg) 92%, transparent);
   border-color: var(--ev-border);
 }
 
 .scf-zone-order {
-  background: var(--ord-bg);
+  background: color-mix(in srgb, var(--ord-bg) 92%, transparent);
   border-color: var(--ord-border);
 }
 
+.scf-zone-machine {
+  background: color-mix(in srgb, var(--mch-bg) 92%, transparent);
+  border-color: var(--mch-border);
+}
+
 .scf-zone-upgrade {
-  background: var(--upg-bg);
+  background: color-mix(in srgb, var(--upg-bg) 92%, transparent);
   border-color: var(--upg-border);
 }
 
 .scf-zone-vendor {
-  background: var(--vnd-bg);
+  background: color-mix(in srgb, var(--vnd-bg) 92%, transparent);
   border-color: var(--vnd-border);
 }
 
 .scf-zone-contract {
-  background: var(--ctr-bg);
+  background: color-mix(in srgb, var(--ctr-bg) 92%, transparent);
   border-color: var(--ctr-border);
+}
+
+/* Fixed bottom panoramic line-art backdrop */
+.scf-scene-backdrop {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 250px;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--ink);
+  opacity: 0.13;
+  overflow: hidden;
+}
+
+[data-theme='dark'] .scf-scene-backdrop {
+  opacity: 0.15;
 }
 
 /* Horizontal Dispatch Tickets (Events & Orders share this unified format) */
@@ -332,11 +371,15 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-/* The Card — 150 x 270 px portrait, exact 5 parts */
+/* The Card — ALWAYS exact 150 x 270 px portrait, even inside column flex wrappers */
 .scf-card {
   width: 150px;
+  min-width: 150px;
+  max-width: 150px;
   height: 270px;
-  flex: 0 0 150px;
+  min-height: 270px;
+  max-height: 270px;
+  flex: none;
   background: var(--card);
   color: var(--ink);
   border: 1.5px solid var(--ink);
@@ -347,6 +390,7 @@ body {
   flex-direction: column;
   text-align: left;
   position: relative;
+  overflow: hidden;
   transition: transform 180ms ease, background 180ms ease, color 180ms ease, box-shadow 180ms ease;
   user-select: none;
 }
@@ -404,8 +448,12 @@ body {
 
 .scf-card-empty {
   width: 150px;
+  min-width: 150px;
+  max-width: 150px;
   height: 270px;
-  flex: 0 0 150px;
+  min-height: 270px;
+  max-height: 270px;
+  flex: none;
   border: 1.5px dashed var(--rule);
   border-radius: 8px;
   display: flex;
@@ -420,14 +468,14 @@ body {
 }
 
 .scf-card-art-box {
-  height: 80px;
+  height: 76px;
   border: 1.5px solid var(--ink);
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-top: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   flex-shrink: 0;
 }
 
@@ -440,30 +488,38 @@ body {
   font-weight: 500;
   line-height: 1.15;
   min-height: 18px;
+  flex-shrink: 0;
   letter-spacing: -0.02em;
 }
 
 .scf-card-name {
   font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  line-height: 1.18;
-  margin-bottom: 5px;
+  line-height: 1.15;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .scf-card-rule {
   font-size: 13px;
-  line-height: 1.28;
+  line-height: 1.25;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 
 .scf-card-divider {
   border-top: 1px solid var(--ink);
-  margin: 6px 0 5px 0;
+  margin: 5px 0 5px 0;
+  flex-shrink: 0;
 }
 
 .scf-card-footer {
@@ -473,6 +529,7 @@ body {
   gap: 6px;
   font-size: 13px;
   line-height: 1.15;
+  flex-shrink: 0;
 }
 
 .scf-card-muted {
@@ -527,6 +584,12 @@ body {
 
 [data-theme='dark'] .scf-badge-order-solid {
   color: #151515;
+}
+
+.scf-badge-machine {
+  background: var(--mch-pill);
+  border-color: var(--mch-border);
+  color: var(--mch-accent);
 }
 
 .scf-badge-upgrade {
