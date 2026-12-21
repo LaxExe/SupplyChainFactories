@@ -5,7 +5,8 @@ import { useGameRoom } from '@/hooks/useGameRoom';
 import { LobbyScreen } from '@/components/LobbyScreen';
 import { CrateSelectScreen } from '@/components/CrateSelectScreen';
 import type { GameTab } from '@/components/GameHeader';
-import { GameDock } from '@/components/GameDock';
+import { COMPANIES, GAME_CONSTANTS } from '@/engine';
+import { GameDock, TabIcon } from '@/components/GameDock';
 import { FactoryTab } from '@/components/FactoryTab';
 import { PublicTab } from '@/components/PublicTab';
 import { MarketTab } from '@/components/MarketTab';
@@ -29,7 +30,7 @@ export default function HomePage() {
     leaveRoom,
   } = useGameRoom();
 
-  const [tab, setTab] = useState<GameTab>('factory');
+  const [tab, setTab] = useState<GameTab>('public');
   const [showReveal, setShowReveal] = useState(false);
   const lastSeenRevealRoundRef = useRef<number>(0);
 
@@ -127,6 +128,32 @@ export default function HomePage() {
       <SceneBackdrop scene={tab} />
       <div className="relative z-10">
         <main className="max-w-7xl mx-auto px-4 pt-6 flex flex-col gap-4">
+          {/* Top editorial page title */}
+          <header className="flex flex-wrap items-center justify-between gap-3 pb-1 border-b" style={{ borderColor: 'var(--rule)' }}>
+            <div className="flex items-center gap-3">
+              <span
+                className="w-9 h-9 rounded-xl border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] shrink-0"
+                style={{ background: 'var(--card)', color: 'var(--ink)' }}
+                aria-hidden="true"
+              >
+                <TabIcon id={tab} />
+              </span>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight capitalize leading-none">
+                {tab}
+              </h1>
+              {tab === 'factory' && view.me.company && (
+                <span className="scf-badge scf-badge-machine">
+                  {COMPANIES[view.me.company].name}
+                </span>
+              )}
+            </div>
+            {tab === 'public' && (
+              <span className="scf-badge scf-badge-event font-display">
+                Day {view.room.round} of {GAME_CONSTANTS.ROUNDS}
+              </span>
+            )}
+          </header>
+
           {error && (
             <div className="scf-panel p-3 border-dashed flex items-center justify-between gap-3 text-[14px] font-medium">
               <span>{error}</span>
@@ -138,7 +165,7 @@ export default function HomePage() {
 
           {view.me.finalized && (
             <div className="scf-panel p-3 text-[14px] font-medium">
-              Your choices are locked for Night {view.room.round}. You can undo Finalize until the last player finalizes.
+              Finalized for Night {view.room.round}.
             </div>
           )}
 

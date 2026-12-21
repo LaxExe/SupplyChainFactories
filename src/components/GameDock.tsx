@@ -15,7 +15,7 @@ interface GameDockProps {
   onOpenReveal: () => void;
 }
 
-function TabIcon({ id }: { id: GameTab }) {
+export function TabIcon({ id }: { id: GameTab }) {
   const props = {
     width: 17,
     height: 17,
@@ -116,8 +116,8 @@ export function GameDock({
           <nav className="scf-dock" aria-label="Game navigation">
             {(
               [
-                { id: 'factory', label: 'Factory' },
                 { id: 'public', label: 'Public' },
+                { id: 'factory', label: 'Factory' },
                 { id: 'market', label: 'Market' },
                 { id: 'contracts', label: 'Contracts' },
               ] as const

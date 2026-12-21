@@ -70,8 +70,24 @@ export function CrateSelectScreen({
           <span className="scf-badge scf-badge-upgrade">
             {readyCount} of {view.room.playerIds.length} ready
           </span>
-          <button type="button" className="scf-btn scf-btn-sm" onClick={onToggleTheme}>
-            {theme === 'light' ? 'Dark' : 'Light'}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            className="w-8 h-8 rounded-full border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)] cursor-pointer transition hover:bg-[var(--subtle-bg)]"
+            style={{ background: 'var(--card)', color: 'var(--ink)' }}
+          >
+            {theme === 'light' ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+              </svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
@@ -84,9 +100,6 @@ export function CrateSelectScreen({
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--rule)' }}>
           <h2 className="font-display text-xl font-bold">Pick one crate in secret</h2>
-          <span className="text-[14px] text-[var(--muted)]">
-            All choices reveal together once everyone picks.
-          </span>
         </div>
 
         <div className="flex flex-wrap gap-6">
@@ -212,9 +225,6 @@ export function CrateSelectScreen({
           <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ev-accent)' }}>
             15-day events timeline
           </h2>
-          <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
-            First event starts Day 3
-          </span>
         </div>
         <EventGantt
           round={1}
