@@ -70,19 +70,29 @@ export function GameDock({
   return (
     <div className="fixed inset-x-0 bottom-4 z-40 px-4 sm:px-6 pointer-events-none">
       <div className="max-w-[1440px] mx-auto flex flex-wrap items-end justify-between gap-3">
-        {/* Bottom-left: subtle company/room stamp + large floating Factory / Public / Contracts dock */}
+        {/* Bottom-left: subtle company/room stamp + Dark/Light toggle above large nav dock */}
         <div className="pointer-events-auto flex flex-col items-start gap-2">
-          <div
-            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[var(--ink)] px-3.5 py-1 text-[13px] font-semibold shadow-[2px_2px_0_var(--ink)]"
-            style={{ background: 'var(--card)', color: 'var(--ink)' }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
-            </svg>
-            <span className="font-display font-bold">{company?.name ?? 'Factory'}</span>
-            <span className="text-[var(--muted)]">
-              · {view.me.displayName} · {view.room.roomCode}
-            </span>
+          <div className="flex items-center gap-2">
+            <div
+              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[var(--ink)] px-3.5 py-1 text-[13px] font-semibold shadow-[2px_2px_0_var(--ink)]"
+              style={{ background: 'var(--card)', color: 'var(--ink)' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
+              </svg>
+              <span className="font-display font-bold">{company?.name ?? 'Factory'}</span>
+              <span className="text-[var(--muted)]">
+                · {view.me.displayName} · {view.room.roomCode}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="scf-btn scf-btn-sm shadow-[2px_2px_0_var(--ink)]"
+              onClick={onToggleTheme}
+            >
+              {theme === 'light' ? 'Dark' : 'Light'}
+            </button>
           </div>
 
           <nav className="scf-dock" aria-label="Game navigation">
@@ -148,14 +158,6 @@ export function GameDock({
                 Reveal {view.room.lastReveal.round}
               </button>
             )}
-
-            <button
-              type="button"
-              className="scf-btn"
-              onClick={onToggleTheme}
-            >
-              {theme === 'light' ? 'Dark' : 'Light'}
-            </button>
 
             <button
               type="button"
