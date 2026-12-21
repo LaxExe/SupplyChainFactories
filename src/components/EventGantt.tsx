@@ -25,6 +25,24 @@ interface GanttEntry {
   event?: ActiveEvent;
 }
 
+type EventTone = 'hazard' | 'boost' | 'shift';
+
+function getEventTone(eventId: ActiveEvent['cardId']): EventTone {
+  if (eventId === 'power_cut' || eventId === 'mine_strike' || eventId === 'vendor_closed') {
+    return 'hazard';
+  }
+  if (eventId === 'big_projects' || eventId === 'open_contracts') {
+    return 'shift';
+  }
+  return 'boost';
+}
+
+const TONE_META: Record<EventTone, { pillBg: string; border: string; accent: string }> = {
+  hazard: { pillBg: 'var(--vnd-pill)', border: 'var(--vnd-border)', accent: 'var(--vnd-accent)' },
+  boost: { pillBg: 'var(--upg-pill)', border: 'var(--upg-border)', accent: 'var(--upg-accent)' },
+  shift: { pillBg: 'var(--ord-pill)', border: 'var(--ord-border)', accent: 'var(--ord-accent)' },
+};
+
 const TOTAL_DAYS = GAME_CONSTANTS.ROUNDS; // 15
 const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
 
@@ -148,13 +166,17 @@ export function EventGantt({
     null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="overflow-x-auto pb-0.5">
-        <div className="min-w-[820px] flex flex-col gap-1.5">
-          {/* Compact 15-day header */}
+        <div className="min-w-[820px] flex flex-col gap-2">
+          {/* Sleek 15-day ruler strip with active day indicator notch */}
           <div
-            className="grid gap-1"
-            style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
+            className="grid gap-1 rounded-xl border p-1"
+            style={{
+              gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))`,
+              background: 'color-mix(in srgb, var(--card) 72%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--ev-border) 55%, transparent)',
+            }}
           >
             {DAYS.map((d) => {
               const isToday = d === round;
@@ -162,28 +184,36 @@ export function EventGantt({
               return (
                 <div
                   key={d}
-                  className={`flex items-center justify-center rounded-md py-0.5 text-[13px] font-display font-bold ${
-                    isPast
-                      ? 'text-[var(--muted)] opacity-60'
-                      : isToday
-                      ? ''
-                      : 'text-[var(--ev-accent)]'
+                  className={`relative flex items-center justify-center rounded-lg py-1 text-[13px] font-display font-bold transition ${
+                    isPast ? 'text-[var(--muted)] opacity-55' : ''
                   }`}
                   style={
                     isToday
                       ? { background: 'var(--ev-accent)', color: 'var(--card)' }
-                      : undefined
+                      : isPast
+                      ? { background: 'color-mix(in srgb, var(--ev-border) 12%, transparent)' }
+                      : { color: 'var(--ev-accent)' }
                   }
                 >
                   D{d}
+                  {isToday && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-0 h-0"
+                      style={{
+                        borderLeft: '5px solid transparent',
+                        borderRight: '5px solid transparent',
+                        borderTop: '6px solid var(--ev-accent)',
+                      }}
+                    />
+                  )}
                 </div>
               );
             })}
           </div>
 
-          {/* Single unified 15-column Gantt track (events never overlap) */}
-          <div className="relative py-0.5">
-            {/* Subtle day guides behind the single track */}
+          {/* Single unified 15-column Gantt track (subtle bg tint only, no slicing borders) */}
+          <div className="relative py-1">
             <div
               className="pointer-events-none absolute inset-0 grid gap-1"
               style={{ gridTemplateColumns: `repeat(${TOTAL_DAYS}, minmax(0, 1fr))` }}
@@ -194,13 +224,11 @@ export function EventGantt({
                 return (
                   <div
                     key={d}
-                    className="rounded-md"
+                    className="rounded-lg"
                     style={{
                       background: isToday
-                        ? 'color-mix(in srgb, var(--ev-accent) 14%, transparent)'
-                        : 'color-mix(in srgb, var(--ev-border) 8%, transparent)',
-                      borderLeft: isToday ? '1.5px dashed var(--ev-accent)' : undefined,
-                      borderRight: isToday ? '1.5px dashed var(--ev-accent)' : undefined,
+                        ? 'color-mix(in srgb, var(--ev-accent) 16%, transparent)'
+                        : 'color-mix(in srgb, var(--ev-border) 7%, transparent)',
                     }}
                   />
                 );
@@ -221,10 +249,10 @@ export function EventGantt({
                   return (
                     <div
                       key={entry.key}
-                      className="scf-gantt-bar-empty !py-2"
+                      className="scf-gantt-bar-empty min-h-[54px]"
                       style={spanStyle}
                     >
-                      No event
+                      Calm · D{entry.start}–{entry.end}
                     </div>
                   );
                 }
@@ -233,26 +261,30 @@ export function EventGantt({
                   return (
                     <div
                       key={entry.key}
-                      className="scf-gantt-bar-empty !py-2 truncate"
+                      className="scf-gantt-bar-empty min-h-[54px]"
                       style={spanStyle}
-                      title={`Later events revealed as rounds advance (Days ${entry.start}–${entry.end})`}
+                      title={`Unrevealed events (Days ${entry.start}–${entry.end})`}
                     >
-                      Later events · D{entry.start}–{entry.end}
+                      Unrevealed · D{entry.start}–{entry.end}
                     </div>
                   );
                 }
 
                 const ev = entry.event!;
                 const def = EVENT_BY_ID[ev.cardId];
+                const tone = getEventTone(ev.cardId);
                 const isNow = entry.kind === 'now';
                 const isPast = entry.kind === 'past';
                 const isSelected = activeEntry?.key === entry.key;
+                const totalLen = Math.max(1, entry.end - entry.start + 1);
+                const elapsed = Math.min(totalLen, Math.max(1, round - entry.start + 1));
+                const progressPct = Math.round((elapsed / totalLen) * 100);
                 const roundsLeft = isNow ? Math.max(0, ev.endsRound - round + 1) : def.rounds;
-                const spanLabel = isNow
-                  ? `NOW · ${roundsLeft} left`
+                const subLabel = isNow
+                  ? `LIVE · ${roundsLeft}d left`
                   : isPast
                   ? `Ended D${entry.start}–${entry.end}`
-                  : `Rd ${ev.startsRound} · ${def.rounds}d`;
+                  : `D${entry.start}–${entry.end}`;
                 const effectText = formatEventEffect(ev);
 
                 return (
@@ -262,7 +294,7 @@ export function EventGantt({
                     style={spanStyle}
                     title={`${def.name} (D${entry.start}–${entry.end}): ${effectText}`}
                     onClick={() => setSelectedKey(entry.key)}
-                    className={`scf-gantt-bar !py-1.5 !px-2.5 !gap-0.5 ${
+                    className={`scf-gantt-bar min-h-[54px] scf-gantt-tone-${tone} ${
                       isNow ? 'scf-gantt-bar-now' : isPast ? 'scf-gantt-bar-past' : ''
                     } ${isSelected ? 'scf-gantt-bar-selected' : ''}`}
                   >
@@ -270,8 +302,8 @@ export function EventGantt({
                       <GanttEventIcon eventId={ev.cardId} />
                       <span className="truncate">{def.name}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[13px] opacity-90 whitespace-nowrap overflow-hidden">
-                      <span className="truncate">{spanLabel}</span>
+                    <div className="flex items-center gap-1.5 text-[12.5px] opacity-90 whitespace-nowrap overflow-hidden">
+                      <span className="truncate">{subLabel}</span>
                       {ev.target && (
                         <span className="inline-flex items-center gap-1 shrink-0 font-semibold">
                           <span
@@ -282,6 +314,14 @@ export function EventGantt({
                         </span>
                       )}
                     </div>
+                    {isNow && (
+                      <div className="scf-gantt-progress" aria-hidden="true">
+                        <div
+                          className="scf-gantt-progress-fill"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    )}
                   </button>
                 );
               })}
@@ -290,36 +330,67 @@ export function EventGantt({
         </div>
       </div>
 
-      {/* Compact single-line full effect readout */}
-      {activeEntry?.event && (
-        <div
-          className="rounded-lg border px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[13.5px]"
-          style={{
-            background: 'var(--card)',
-            borderColor: 'var(--ev-border)',
-          }}
-        >
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className={activeEntry.kind === 'now' ? 'scf-badge scf-badge-event-solid !py-0' : 'scf-badge scf-badge-event !py-0'}>
-              {activeEntry.kind === 'now'
-                ? 'Active now'
-                : activeEntry.kind === 'past'
-                ? 'Completed'
-                : `Starts Day ${activeEntry.event.startsRound}`}
-            </span>
-            <strong className="font-display">
-              {EVENT_BY_ID[activeEntry.event.cardId].name}
-            </strong>
-            <span className="text-[var(--muted)]">
-              (D{activeEntry.start}–{activeEntry.end})
-            </span>
-            <span>— {formatEventEffect(activeEntry.event)}</span>
+      {/* Event Spotlight readout card */}
+      {activeEntry?.event && (() => {
+        const ev = activeEntry.event;
+        const tone = getEventTone(ev.cardId);
+        const toneMeta = TONE_META[tone];
+        const statusText =
+          activeEntry.kind === 'now'
+            ? 'Active now'
+            : activeEntry.kind === 'past'
+            ? 'Ended'
+            : `Starts Day ${ev.startsRound}`;
+
+        return (
+          <div
+            className="rounded-xl border-[1.5px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-[13.5px]"
+            style={{
+              background: 'var(--card)',
+              borderColor: activeEntry.kind === 'past' ? 'var(--rule)' : toneMeta.border,
+              boxShadow:
+                activeEntry.kind === 'past'
+                  ? undefined
+                  : `2px 2px 0 color-mix(in srgb, ${toneMeta.border} 55%, transparent)`,
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+              <span
+                className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                style={{
+                  background: activeEntry.kind === 'past' ? 'var(--subtle-bg)' : toneMeta.pillBg,
+                  color: activeEntry.kind === 'past' ? 'var(--muted)' : toneMeta.accent,
+                }}
+              >
+                <GanttEventIcon eventId={ev.cardId} />
+              </span>
+              <span
+                className="rounded-full border px-2.5 py-0.5 text-[12px] font-bold shrink-0"
+                style={{
+                  background: activeEntry.kind === 'now' ? toneMeta.accent : toneMeta.pillBg,
+                  borderColor: activeEntry.kind === 'past' ? 'var(--rule)' : toneMeta.border,
+                  color:
+                    activeEntry.kind === 'now'
+                      ? 'var(--card)'
+                      : activeEntry.kind === 'past'
+                      ? 'var(--muted)'
+                      : toneMeta.accent,
+                }}
+              >
+                {statusText}
+              </span>
+              <strong className="font-display text-[15px]">
+                {EVENT_BY_ID[ev.cardId].name}
+              </strong>
+              <span className="text-[var(--muted)] text-[13px]">
+                Days {activeEntry.start}–{activeEntry.end}
+              </span>
+              <span className="leading-snug">— {formatEventEffect(ev)}</span>
+            </div>
+            {ev.target && <MaterialChip materialId={ev.target} />}
           </div>
-          {activeEntry.event.target && (
-            <MaterialChip materialId={activeEntry.event.target} />
-          )}
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
