@@ -1,4 +1,9 @@
 node_modules/
+.next/
+out/
+.local-data/
+coverage/
+*.tsbuildinfo
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
@@ -7,4 +12,5 @@ ui-debug.log
 pubsub-debug.log
 .env
 .env.*
+!.env.example
 .DS_Store

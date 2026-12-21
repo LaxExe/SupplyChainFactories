@@ -1,0 +1,141 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { useGameRoom } from '@/hooks/useGameRoom';
+import { LobbyScreen } from '@/components/LobbyScreen';
+import { CrateSelectScreen } from '@/components/CrateSelectScreen';
+import { GameHeader, type GameTab } from '@/components/GameHeader';
+import { FactoryTab } from '@/components/FactoryTab';
+import { PublicTab } from '@/components/PublicTab';
+import { ContractsTab } from '@/components/ContractsTab';
+import { RevealScreen } from '@/components/RevealScreen';
+import { GameOverScreen } from '@/components/GameOverScreen';
+
+export default function HomePage() {
+  const {
+    view,
+    mode,
+    error,
+    busy,
+    theme,
+    toggleTheme,
+    clearError,
+    createRoom,
+    joinRoom,
+    sendAction,
+    leaveRoom,
+  } = useGameRoom();
+
+  const [tab, setTab] = useState<GameTab>('factory');
+  const [showReveal, setShowReveal] = useState(false);
+  const lastSeenRevealRoundRef = useRef<number>(0);
+
+  // Auto-open RevealScreen when a new round finishes
+  useEffect(() => {
+    const revRound = view?.room.lastReveal?.round ?? 0;
+    if (revRound > lastSeenRevealRoundRef.current && view?.room.phase === 'night') {
+      lastSeenRevealRoundRef.current = revRound;
+      setShowReveal(true);
+    }
+  }, [view?.room.lastReveal?.round, view?.room.phase]);
+
+  if (!view || view.room.phase === 'lobby') {
+    return (
+      <LobbyScreen
+        view={view}
+        mode={mode}
+        busy={busy}
+        error={error}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onCreateRoom={createRoom}
+        onJoinRoom={joinRoom}
+        onStartGame={async () => {
+          await sendAction({ type: 'startGame' });
+        }}
+        onLeaveRoom={leaveRoom}
+      />
+    );
+  }
+
+  if (view.room.phase === 'crate') {
+    return (
+      <CrateSelectScreen
+        view={view}
+        busy={busy}
+        error={error}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onChooseCrate={async (choice) => {
+          await sendAction({ type: 'chooseCrate', choice });
+        }}
+      />
+    );
+  }
+
+  if (view.room.phase === 'finished') {
+    if (showReveal && view.room.lastReveal) {
+      return <RevealScreen view={view} onClose={() => setShowReveal(false)} />;
+    }
+    return (
+      <GameOverScreen
+        view={view}
+        onBackToLobby={leaveRoom}
+        onViewFinalReveal={() => setShowReveal(true)}
+      />
+    );
+  }
+
+  if (showReveal && view.room.lastReveal) {
+    return <RevealScreen view={view} onClose={() => setShowReveal(false)} />;
+  }
+
+  return (
+    <div className="min-h-screen pb-14">
+      <GameHeader
+        view={view}
+        tab={tab}
+        onChangeTab={(next) => {
+          clearError();
+          setTab(next);
+        }}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        busy={busy}
+        onToggleFinalize={async () => {
+          await sendAction({
+            type: view.me.finalized ? 'unfinalize' : 'finalize',
+          });
+        }}
+        onOpenReveal={() => setShowReveal(true)}
+      />
+
+      <main className="max-w-7xl mx-auto px-4 pt-3 flex flex-col gap-4">
+        {error && (
+          <div className="scf-panel p-3 border-dashed flex items-center justify-between gap-3 text-[14px] font-medium">
+            <span>{error}</span>
+            <button type="button" className="scf-btn scf-btn-sm" onClick={clearError}>
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {view.me.finalized && (
+          <div className="scf-panel p-3 text-[14px] font-medium">
+            Your choices are locked for Night {view.room.round}. You can undo Finalize until the last player finalizes.
+          </div>
+        )}
+
+        {tab === 'factory' && (
+          <FactoryTab view={view} busy={busy} onAction={sendAction} />
+        )}
+        {tab === 'public' && (
+          <PublicTab view={view} busy={busy} onAction={sendAction} />
+        )}
+        {tab === 'contracts' && (
+          <ContractsTab view={view} busy={busy} onAction={sendAction} />
+        )}
+      </main>
+    </div>
+  );
+}
