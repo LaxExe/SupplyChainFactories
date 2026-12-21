@@ -386,6 +386,7 @@ export interface CanonicalGameState {
   upgradeRow: CardRowSlot[];
 
   eventDeck: EventType[];
+  pastEvents?: ActiveEvent[];
   currentEvent: ActiveEvent | null;
   upcomingEvents: ActiveEvent[];
 
@@ -507,6 +508,7 @@ export interface PublicRoomView {
   publicOrders: [PublicOrderSlot, PublicOrderSlot, PublicOrderSlot];
   machineRow: CardRowSlot[];
   upgradeRow: CardRowSlot[];
+  pastEvents: ActiveEvent[];
   currentEvent: ActiveEvent | null;
   upcomingEvents: ActiveEvent[];
   vendorPrices: {

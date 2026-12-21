@@ -122,6 +122,7 @@ export function createRoomState(
     upgradeDiscard: [],
     upgradeRow: [],
     eventDeck: [],
+    pastEvents: [],
     currentEvent: null,
     upcomingEvents: [],
     posts: [],

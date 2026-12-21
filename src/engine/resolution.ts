@@ -1007,6 +1007,8 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
   // Day Step 5: Events transition for night n+1
   const nextRound = round + 1;
   if (state.currentEvent && state.currentEvent.endsRound <= round) {
+    if (!state.pastEvents) state.pastEvents = [];
+    state.pastEvents.push({ ...state.currentEvent });
     state.currentEvent = null;
   }
   if (!state.currentEvent && state.upcomingEvents.length > 0 && state.upcomingEvents[0].startsRound === nextRound) {

@@ -19,7 +19,8 @@ import {
   type RawMaterial,
 } from '@/engine';
 import { getMachineArt } from '@/lib/formatters';
-import { EmptyEventTicket, EventTicket, OrderTicket } from './BoardTickets';
+import { OrderTicket } from './BoardTickets';
+import { EventGantt } from './EventGantt';
 import { CardWithControls, GameCard } from './GameCard';
 
 interface PublicTabProps {
@@ -91,9 +92,6 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold tracking-tight">Players</h2>
-          <span className="text-[13px] text-[var(--muted)]">
-            Cash shown is from the start of the night
-          </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {room.playerIds.map((uid) => {
@@ -139,7 +137,7 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
                     <strong className="font-display text-[var(--ink)]">{p.points}</strong>{' '}
                     {p.points === 1 ? 'pt' : 'pts'}
                   </span>
-                  <span>
+                  <span title="Cash at the start of the night">
                     <strong className="font-display text-[var(--ink)]">${p.cashAtNightStart}</strong>
                   </span>
                   <span>
@@ -160,104 +158,88 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
         </div>
       </section>
 
-      {/* Events & Public Orders side-by-side in matching horizontal ticket style with distinct warm colors */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Events — Amber zone */}
-        <section className="scf-zone scf-zone-event lg:col-span-5 flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ev-accent)' }}>
-              Events
-            </h2>
-            <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
-              {room.currentEvent
-                ? `Active through Rd ${room.currentEvent.endsRound}`
-                : 'Starts Round 3'}
-            </span>
-          </div>
+      {/* Full-width 15-day Events Gantt Chart — Amber zone */}
+      <section className="scf-zone scf-zone-event flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ev-accent)' }}>
+            Events timeline
+          </h2>
+          <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
+            {room.currentEvent
+              ? `Day ${room.round} of 15 · Active through Day ${room.currentEvent.endsRound}`
+              : `Day ${room.round} of 15 · First event starts Day 3`}
+          </span>
+        </div>
 
-          <div className="flex flex-col gap-2.5">
-            {room.currentEvent ? (
-              <EventTicket
-                event={room.currentEvent}
-                status="now"
-                round={room.round}
-              />
-            ) : (
-              <EmptyEventTicket label="No event active in Rounds 1–2." />
-            )}
+        <EventGantt
+          round={room.round}
+          currentEvent={room.currentEvent}
+          upcomingEvents={room.upcomingEvents}
+          pastEvents={room.pastEvents}
+        />
+      </section>
 
-            {room.upcomingEvents.map((ev, idx) => (
-              <EventTicket
-                key={`${ev.cardId}-${idx}`}
-                event={ev}
-                status={idx === 0 ? 'next' : 'later'}
-              />
-            ))}
-          </div>
-        </section>
+      {/* Public Orders — Slate-Teal zone, balanced 3-column horizontal strip */}
+      <section className="scf-zone scf-zone-order flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
+            Public orders
+          </h2>
+          <span className="text-[13px] font-medium" style={{ color: 'var(--ord-accent)' }}>
+            Pick 1 order per night{rushBonus > 0 ? ' · Rush orders +1 pt' : ''}
+          </span>
+        </div>
 
-        {/* Public Orders — Slate-Teal zone (same horizontal ticket format as Events) */}
-        <section className="scf-zone scf-zone-order lg:col-span-7 flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
-              Public orders
-            </h2>
-            <span className="text-[13px] font-medium" style={{ color: 'var(--ord-accent)' }}>
-              Pick 1 order per night{rushBonus > 0 ? ' · Rush orders +1 pt' : ''}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            {room.publicOrders.map((slot, idx) => {
-              if (slot.cardId === null) {
-                return (
-                  <div
-                    key={slot.slot}
-                    className="rounded-[10px] border-[1.5px] border-dashed px-4 py-4 text-[14px]"
-                    style={{ borderColor: 'var(--ord-border)', color: 'var(--ord-accent)' }}
-                  >
-                    Slot {slot.slot} — empty
-                  </div>
-                );
-              }
-              const o = ORDER_BY_ID[slot.cardId];
-              const picked =
-                me.tonightOrderPick?.kind === 'public' &&
-                me.tonightOrderPick.slotIndex === idx;
-              const canFill = hasEnoughGoods(me.stock, o.needs);
-
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {room.publicOrders.map((slot, idx) => {
+            if (slot.cardId === null) {
               return (
-                <OrderTicket
+                <div
                   key={slot.slot}
-                  order={o}
-                  variant={o.pile === 'big' ? 'big' : 'small'}
-                  slotLabel={slot.slot}
-                  stock={me.stock}
-                  rushBonus={rushBonus}
-                  picked={picked}
-                  canFill={canFill}
-                  disabled={me.finalized || (!canFill && !picked)}
-                  actionLabel={
-                    picked
-                      ? 'Picked · tap to undo'
-                      : canFill
-                      ? 'Pick order →'
-                      : 'Need goods'
-                  }
-                  onClick={() =>
-                    onAction({
-                      type: 'pickOrder',
-                      pick: picked
-                        ? null
-                        : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
-                    })
-                  }
-                />
+                  className="rounded-[10px] border-[1.5px] border-dashed px-4 py-4 text-[14px]"
+                  style={{ borderColor: 'var(--ord-border)', color: 'var(--ord-accent)' }}
+                >
+                  Slot {slot.slot} — empty
+                </div>
               );
-            })}
-          </div>
-        </section>
-      </div>
+            }
+            const o = ORDER_BY_ID[slot.cardId];
+            const picked =
+              me.tonightOrderPick?.kind === 'public' &&
+              me.tonightOrderPick.slotIndex === idx;
+            const canFill = hasEnoughGoods(me.stock, o.needs);
+
+            return (
+              <OrderTicket
+                key={slot.slot}
+                order={o}
+                variant={o.pile === 'big' ? 'big' : 'small'}
+                slotLabel={slot.slot}
+                stock={me.stock}
+                rushBonus={rushBonus}
+                picked={picked}
+                canFill={canFill}
+                disabled={me.finalized || (!canFill && !picked)}
+                actionLabel={
+                  picked
+                    ? 'Picked · tap to undo'
+                    : canFill
+                    ? 'Pick order →'
+                    : 'Need goods'
+                }
+                onClick={() =>
+                  onAction({
+                    type: 'pickOrder',
+                    pick: picked
+                      ? null
+                      : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
+                  })
+                }
+              />
+            );
+          })}
+        </div>
+      </section>
 
       {/* Machine row — Warm Slate-Grey zone matching Upgrades & Deeds */}
       <section className="scf-zone scf-zone-machine flex flex-col gap-4">

@@ -71,6 +71,7 @@ export function projectPublicRoom(state: CanonicalGameState): PublicRoomView {
     publicOrders: state.publicOrders.map((s) => ({ ...s })) as PublicRoomView['publicOrders'],
     machineRow: state.machineRow.map((s) => ({ ...s })),
     upgradeRow: state.upgradeRow.map((s) => ({ ...s })),
+    pastEvents: (state.pastEvents ?? []).map((e) => ({ ...e })),
     currentEvent: state.currentEvent ? { ...state.currentEvent } : null,
     upcomingEvents: state.upcomingEvents.map((e) => ({ ...e })),
     vendorPrices: {

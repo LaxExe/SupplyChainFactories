@@ -703,3 +703,65 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* 15-day Events Gantt Chart */
+.scf-gantt-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--ev-border);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ev-border);
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.scf-gantt-bar:hover {
+  transform: translateY(-1px);
+  border-color: var(--ev-accent);
+  box-shadow: 2px 4px 0 var(--ev-accent);
+}
+
+.scf-gantt-bar-now {
+  background: var(--ev-accent);
+  color: #FFFDF7;
+  border-color: var(--ev-accent);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+[data-theme='dark'] .scf-gantt-bar-now {
+  color: #151515;
+}
+
+.scf-gantt-bar-past {
+  background: var(--subtle-bg);
+  border-color: var(--rule);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+.scf-gantt-bar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1.5px dashed var(--ev-border);
+  background: transparent;
+  color: var(--ev-accent);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 10px;
+  opacity: 0.85;
+  text-align: center;
+}
+
+.scf-gantt-bar-selected {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

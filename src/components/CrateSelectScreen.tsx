@@ -13,7 +13,8 @@ import {
   type CrateChoice,
   type RawMaterial,
 } from '@/engine';
-import { EventTicket, OrderTicket } from './BoardTickets';
+import { OrderTicket } from './BoardTickets';
+import { EventGantt } from './EventGantt';
 import { CardWithControls, GameCard } from './GameCard';
 
 interface CrateSelectScreenProps {
@@ -205,43 +206,43 @@ export function CrateSelectScreen({
         </div>
       </section>
 
-      {/* Preview public orders & first 2 events using matching horizontal tickets */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="scf-zone scf-zone-event lg:col-span-5 flex flex-col gap-3">
+      {/* Preview 15-day events Gantt chart & 3-column public orders */}
+      <section className="scf-zone scf-zone-event flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ev-accent)' }}>
-            First two events
+            15-day events timeline
           </h2>
-          <div className="flex flex-col gap-2.5">
-            {view.room.upcomingEvents.map((ev, idx) => (
-              <EventTicket
-                key={`${ev.cardId}-${idx}`}
-                event={ev}
-                status={idx === 0 ? 'next' : 'later'}
-              />
-            ))}
-          </div>
-        </section>
+          <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
+            First event starts Day 3
+          </span>
+        </div>
+        <EventGantt
+          round={1}
+          currentEvent={null}
+          upcomingEvents={view.room.upcomingEvents}
+          pastEvents={[]}
+        />
+      </section>
 
-        <section className="scf-zone scf-zone-order lg:col-span-7 flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
-            Public orders
-          </h2>
-          <div className="flex flex-col gap-2.5">
-            {view.room.publicOrders.map((slot) => {
-              if (slot.cardId === null) return null;
-              const o = ORDER_BY_ID[slot.cardId];
-              return (
-                <OrderTicket
-                  key={slot.slot}
-                  order={o}
-                  variant={o.pile === 'big' ? 'big' : 'small'}
-                  slotLabel={slot.slot}
-                />
-              );
-            })}
-          </div>
-        </section>
-      </div>
+      <section className="scf-zone scf-zone-order flex flex-col gap-3">
+        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
+          Public orders
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {view.room.publicOrders.map((slot) => {
+            if (slot.cardId === null) return null;
+            const o = ORDER_BY_ID[slot.cardId];
+            return (
+              <OrderTicket
+                key={slot.slot}
+                order={o}
+                variant={o.pile === 'big' ? 'big' : 'small'}
+                slotLabel={slot.slot}
+              />
+            );
+          })}
+        </div>
+      </section>
     </main>
   );
 }
