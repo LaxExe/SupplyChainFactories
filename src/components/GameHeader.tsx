@@ -33,11 +33,20 @@ export function GameHeader({
   const readyCount = activePlayers.filter((p) => p.finalized).length;
 
   return (
-    <header className="sticky top-0 z-20 px-4 pt-3 pb-2 bg-[var(--table)]">
-      <div className="max-w-7xl mx-auto scf-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <header
+      className="sticky top-0 z-20 px-4 py-3 border-b"
+      style={{
+        background: 'var(--table)',
+        borderColor: 'var(--rule)',
+      }}
+    >
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Logo + factory name */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-md border-[1.5px] border-[var(--ink)] flex items-center justify-center shrink-0">
+          <div
+            className="w-9 h-9 rounded-lg border-[1.5px] border-[var(--ink)] flex items-center justify-center shrink-0"
+            style={{ background: 'var(--card)' }}
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
             </svg>
@@ -52,38 +61,48 @@ export function GameHeader({
           </div>
         </div>
 
-        {/* Tabs */}
-        <nav className="flex items-center gap-2" aria-label="Game tabs">
-          {(['factory', 'public', 'contracts'] as GameTab[]).map((t) => (
+        {/* Navigation tabs */}
+        <nav
+          className="inline-flex items-center gap-1 p-1 rounded-full border"
+          style={{ background: 'var(--card)', borderColor: 'var(--rule)' }}
+          aria-label="Game tabs"
+        >
+          {(
+            [
+              { id: 'factory', label: 'Factory' },
+              { id: 'public', label: 'Public' },
+              { id: 'contracts', label: 'Contracts' },
+            ] as const
+          ).map((t) => (
             <button
-              key={t}
+              key={t.id}
               type="button"
-              className={`scf-btn ${tab === t ? 'scf-btn-active' : ''}`}
-              onClick={() => onChangeTab(t)}
+              className={`rounded-full px-4 py-1.5 text-[14px] font-semibold cursor-pointer transition ${
+                tab === t.id
+                  ? 'bg-[var(--ink)] text-[var(--card)]'
+                  : 'text-[var(--ink)] hover:bg-[var(--subtle-bg)]'
+              }`}
+              onClick={() => onChangeTab(t.id)}
             >
-              {t === 'factory' ? 'Factory' : t === 'public' ? 'Public' : 'Contracts'}
+              {t.label}
             </button>
           ))}
         </nav>
 
         {/* Stats + Finalize */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-3 text-[15px]">
-            <span>
-              <span className="text-[var(--muted)] text-[13px] mr-1">Night</span>
-              <strong className="font-display">
-                {view.room.round} of {GAME_CONSTANTS.ROUNDS}
-              </strong>
-            </span>
-            <span>
-              <span className="text-[var(--muted)] text-[13px] mr-1">Cash</span>
-              <strong className="font-display">${view.me.cash}</strong>
-            </span>
-            <span>
-              <span className="text-[var(--muted)] text-[13px] mr-1">Pts</span>
-              <strong className="font-display">{view.me.points}</strong>
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="scf-badge">
+            <span className="text-[var(--muted)] font-normal">Night</span>
+            <strong className="font-display">
+              {view.room.round}/{GAME_CONSTANTS.ROUNDS}
+            </strong>
+          </span>
+          <span className="scf-badge scf-badge-upgrade font-display">
+            ${view.me.cash}
+          </span>
+          <span className="scf-badge scf-badge-order font-display">
+            {view.me.points} {view.me.points === 1 ? 'pt' : 'pts'}
+          </span>
 
           {view.room.lastReveal && (
             <button
@@ -105,7 +124,7 @@ export function GameHeader({
             disabled={busy}
             onClick={onToggleFinalize}
           >
-            {view.me.finalized ? 'Undo finalize' : 'Finalize'} · {readyCount} of {activePlayers.length} ready
+            {view.me.finalized ? 'Undo finalize' : 'Finalize'} · {readyCount}/{activePlayers.length}
           </button>
         </div>
       </div>

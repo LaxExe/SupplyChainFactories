@@ -19,11 +19,13 @@ export function GameOverScreen({
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-12 flex flex-col gap-6">
-      <div className="scf-panel p-6 flex flex-col gap-2 text-center">
-        <p className="text-[14px] text-[var(--muted)] font-semibold uppercase tracking-wider">
-          Game Over · Round 15 Reveal Complete
-        </p>
-        <h1 className="font-display text-3xl font-bold">
+      <div className="flex flex-col gap-2 text-center">
+        <div>
+          <span className="scf-badge scf-badge-event-solid">
+            Game Over · Round 15 Reveal Complete
+          </span>
+        </div>
+        <h1 className="font-display text-3xl font-bold tracking-tight mt-1">
           {winners.length === 1
             ? `${winners[0].displayName} wins!`
             : `Shared win: ${winners.map((w) => w.displayName).join(' & ')}`}
@@ -33,13 +35,14 @@ export function GameOverScreen({
         </p>
       </div>
 
-      <div className="scf-panel p-5 flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold">Final standings</h2>
+      <div className="flex flex-col gap-2.5">
         {standings.map((s) => (
           <div
             key={s.uid}
-            className={`rounded-lg border-[1.5px] border-[var(--ink)] p-4 flex flex-wrap items-center justify-between gap-3 ${
-              s.rank === 1 ? 'bg-[var(--ink)] text-[var(--card)]' : 'bg-[var(--table)]'
+            className={`rounded-xl border-[1.5px] px-5 py-4 flex flex-wrap items-center justify-between gap-3 ${
+              s.rank === 1
+                ? 'bg-[var(--ink)] text-[var(--card)] border-[var(--ink)] shadow-[3px_3px_0_var(--ev-accent)]'
+                : 'bg-[var(--card)] border-[var(--rule)]'
             }`}
           >
             <div>
@@ -52,14 +55,14 @@ export function GameOverScreen({
               </div>
             </div>
             <div className="flex items-center gap-5 font-display font-bold text-lg">
-              <span>{s.points} pts</span>
+              <span>{s.points} {s.points === 1 ? 'pt' : 'pts'}</span>
               <span>${s.cash}</span>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-3 pt-2">
         {view.room.lastReveal && (
           <button type="button" className="scf-btn" onClick={onViewFinalReveal}>
             View Round 15 Reveal

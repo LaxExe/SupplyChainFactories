@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import {
   BASIC_MACHINE_IDS,
   COMPANIES,
-  EVENT_BY_ID,
   MACHINE_BY_ID,
   MATERIAL_META,
   ORDER_BY_ID,
@@ -14,7 +13,7 @@ import {
   type CrateChoice,
   type RawMaterial,
 } from '@/engine';
-import { formatEventEffect, formatOrderNeeds, getEventArt, getOrderArt } from '@/lib/formatters';
+import { EventTicket, OrderTicket } from './BoardTickets';
 import { CardWithControls, GameCard } from './GameCard';
 
 interface CrateSelectScreenProps {
@@ -53,19 +52,21 @@ export function CrateSelectScreen({
   const readyCount = view.room.playerIds.filter((id) => view.room.players[id].finalized).length;
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-6">
-      <div className="scf-panel p-4 flex flex-wrap items-center justify-between gap-4">
+    <main className="max-w-6xl mx-auto px-4 py-8 flex flex-col gap-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold">Choose your starting crate</h1>
-          <p className="text-[15px] text-[var(--muted)]">
+          <h1 className="font-display text-3xl font-bold tracking-tight">
+            Choose your starting crate
+          </h1>
+          <p className="text-[15px] text-[var(--muted)] mt-1">
             You are <strong className="text-[var(--ink)]">{company?.name}</strong> · Starts with $100,{' '}
             {company?.mines.map((m) => MATERIAL_META[m].name.toLowerCase()).join(' & ')} mines (3/day each),{' '}
             {MACHINE_BY_ID[company?.startingMachineCardId ?? 1].name}, and 2{' '}
             {company ? MATERIAL_META[company.startingProduct].name.toLowerCase() : ''}.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="scf-badge">
+        <div className="flex items-center gap-2.5">
+          <span className="scf-badge scf-badge-upgrade">
             {readyCount} of {view.room.playerIds.length} ready
           </span>
           <button type="button" className="scf-btn scf-btn-sm" onClick={onToggleTheme}>
@@ -78,16 +79,16 @@ export function CrateSelectScreen({
         <div className="scf-panel p-3 border-dashed text-[14px] font-medium">{error}</div>
       )}
 
-      {/* Secret crate options */}
-      <section className="scf-panel p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Secret crate options directly on the table */}
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--rule)' }}>
           <h2 className="font-display text-xl font-bold">Pick one crate in secret</h2>
           <span className="text-[14px] text-[var(--muted)]">
-            All choices are revealed together once everyone chooses.
+            All choices reveal together once everyone picks.
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-6 justify-center sm:justify-start">
+        <div className="flex flex-wrap gap-6">
           <CardWithControls
             card={
               <GameCard
@@ -204,46 +205,37 @@ export function CrateSelectScreen({
         </div>
       </section>
 
-      {/* Preview public orders & first 2 events */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="scf-panel p-5 flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold">Public orders</h2>
-          <div className="flex flex-wrap gap-4">
+      {/* Preview public orders & first 2 events using matching horizontal tickets */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <section className="scf-zone scf-zone-event lg:col-span-5 flex flex-col gap-3">
+          <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ev-accent)' }}>
+            First two events
+          </h2>
+          <div className="flex flex-col gap-2.5">
+            {view.room.upcomingEvents.map((ev, idx) => (
+              <EventTicket
+                key={`${ev.cardId}-${idx}`}
+                event={ev}
+                status={idx === 0 ? 'next' : 'later'}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="scf-zone scf-zone-order lg:col-span-7 flex flex-col gap-3">
+          <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
+            Public orders
+          </h2>
+          <div className="flex flex-col gap-2.5">
             {view.room.publicOrders.map((slot) => {
               if (slot.cardId === null) return null;
               const o = ORDER_BY_ID[slot.cardId];
               return (
-                <GameCard
+                <OrderTicket
                   key={slot.slot}
-                  topLeft={`Order · ${o.pile === 'big' ? 'Big' : 'Small'}`}
-                  markKind="order"
-                  markFilled={o.pile === 'big'}
-                  art={getOrderArt(o)}
-                  name={o.name}
-                  rule={formatOrderNeeds(o)}
-                  footerLeft={`$${o.pays}`}
-                  footerRight={`${o.points} pts`}
-                />
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="scf-panel p-5 flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold">First two events</h2>
-          <div className="flex flex-wrap gap-4">
-            {view.room.upcomingEvents.map((ev, idx) => {
-              const def = EVENT_BY_ID[ev.cardId];
-              return (
-                <GameCard
-                  key={`${ev.cardId}-${idx}`}
-                  topLeft={`Event · Rd ${ev.startsRound}`}
-                  markKind="event"
-                  art={getEventArt(ev.cardId)}
-                  name={def.name}
-                  rule={formatEventEffect(ev)}
-                  footerLeft={ev.target ? MATERIAL_META[ev.target].name : 'Everyone'}
-                  footerRight={`${def.rounds} rds`}
+                  order={o}
+                  variant={o.pile === 'big' ? 'big' : 'small'}
+                  slotLabel={slot.slot}
                 />
               );
             })}

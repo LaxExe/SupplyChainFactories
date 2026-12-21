@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import {
   ALL_MATERIALS,
   COMPANIES,
-  EVENT_BY_ID,
   GAME_CONSTANTS,
   MACHINE_BY_ID,
   MACHINE_TYPE_LABELS,
@@ -19,20 +18,22 @@ import {
   type MaterialId,
   type RawMaterial,
 } from '@/engine';
-import {
-  formatEventEffect,
-  formatOrderNeeds,
-  getEventArt,
-  getMachineArt,
-  getOrderArt,
-} from '@/lib/formatters';
-import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
+import { getMachineArt } from '@/lib/formatters';
+import { EmptyEventTicket, EventTicket, OrderTicket } from './BoardTickets';
+import { CardWithControls, GameCard } from './GameCard';
 
 interface PublicTabProps {
   view: ClientGameView;
   busy: boolean;
   onAction: (action: GameAction) => Promise<{ ok: boolean }>;
 }
+
+const COMPANY_COLORS: Record<string, string> = {
+  steelworks: '#2F6FB0',
+  aluminum_works: '#7A858F',
+  bronze_works: '#9A8C38',
+  motor_works: '#2F8A4E',
+};
 
 export function PublicTab({ view, busy, onAction }: PublicTabProps) {
   const { room, me } = view;
@@ -82,57 +83,76 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
       ? MATERIAL_META[sellMat].value
       : Math.floor(MATERIAL_META[sellMat].value * GAME_CONSTANTS.VENDOR_BUY_RATIO);
 
+  const rushBonus = room.currentEvent?.cardId === 'rush_orders' ? 1 : 0;
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* Rivals */}
-      <section className="scf-panel p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold">Rivals</h2>
-          <span className="text-[13px] text-[var(--muted)]">Cash shown is from the start of the night</span>
+    <div className="flex flex-col gap-7 pt-2">
+      {/* Rivals scoreboard strip — open on the table, NO remove player button */}
+      <section className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-bold tracking-tight">Players</h2>
+          <span className="text-[13px] text-[var(--muted)]">
+            Cash shown is from the start of the night
+          </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {room.playerIds.map((uid) => {
             const p = room.players[uid];
-            const isHost = me.uid === room.hostUid;
+            const dotColor = p.company ? COMPANY_COLORS[p.company] ?? 'var(--ink)' : 'var(--muted)';
             return (
               <div
                 key={uid}
-                className={`rounded-lg border-[1.5px] border-[var(--ink)] p-3.5 flex flex-col gap-1.5 ${
-                  p.removed ? 'opacity-50 border-dashed' : 'bg-[var(--table)]'
+                className={`rounded-xl border px-3.5 py-2.5 flex flex-col gap-1 ${
+                  p.removed ? 'opacity-50 border-dashed' : ''
                 }`}
+                style={{
+                  background: 'var(--card)',
+                  borderColor: uid === me.uid ? 'var(--ink)' : 'var(--rule)',
+                }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-display font-bold truncate">
-                    {p.displayName}
-                    {uid === me.uid ? ' (you)' : ''}
-                  </span>
-                  <span className={`scf-badge !py-0 !px-2 ${p.finalized ? 'scf-badge-solid' : ''}`}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ background: dotColor }}
+                    />
+                    <span className="font-display font-bold truncate">
+                      {p.displayName}
+                      {uid === me.uid ? ' (you)' : ''}
+                    </span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${
+                      p.removed
+                        ? 'text-[var(--muted)]'
+                        : p.finalized
+                        ? 'bg-[var(--ink)] text-[var(--card)]'
+                        : 'text-[var(--muted)]'
+                    }`}
+                  >
                     {p.removed ? 'Out' : p.finalized ? 'Ready' : 'Planning'}
                   </span>
                 </div>
-                <div className="text-[13px] text-[var(--muted)]">
-                  {p.company ? COMPANIES[p.company].name : '—'}
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[14px]">
-                  <span><strong className="font-display">{p.points}</strong> pts</span>
-                  <span><strong className="font-display">${p.cashAtNightStart}</strong> cash</span>
-                  <span><strong className="font-display">{p.machineCount}</strong> mach</span>
-                  <span><strong className="font-display">{p.deedsBought}</strong> deeds</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--muted)]">
+                  <span>{p.company ? COMPANIES[p.company].name : '—'}</span>
+                  <span>
+                    <strong className="font-display text-[var(--ink)]">{p.points}</strong>{' '}
+                    {p.points === 1 ? 'pt' : 'pts'}
+                  </span>
+                  <span>
+                    <strong className="font-display text-[var(--ink)]">${p.cashAtNightStart}</strong>
+                  </span>
+                  <span>
+                    <strong className="font-display text-[var(--ink)]">{p.machineCount}</strong> mach
+                  </span>
+                  <span>
+                    <strong className="font-display text-[var(--ink)]">{p.deedsBought}</strong> deeds
+                  </span>
                 </div>
                 {p.lastOrderFilled && (
                   <div className="text-[13px] text-[var(--muted)] truncate">
                     Last: {p.lastOrderFilled.name} (Rd {p.lastOrderFilled.round})
                   </div>
-                )}
-                {isHost && uid !== room.hostUid && !p.removed && (
-                  <button
-                    type="button"
-                    className="scf-btn scf-btn-sm mt-1"
-                    disabled={busy}
-                    onClick={() => onAction({ type: 'removePlayer', targetUid: uid })}
-                  >
-                    Remove player
-                  </button>
                 )}
               </div>
             );
@@ -140,126 +160,120 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
         </div>
       </section>
 
-      {/* Events */}
-      <section className="scf-panel p-5 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">Events</h2>
-          <span className="text-[14px] text-[var(--muted)]">
-            {room.currentEvent
-              ? `Active through Round ${room.currentEvent.endsRound}`
-              : 'No event in Rounds 1–2'}
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-5">
-          {room.currentEvent ? (
-            <GameCard
-              topLeft="Event · Now"
-              markKind="event"
-              markFilled
-              art={getEventArt(room.currentEvent.cardId)}
-              name={EVENT_BY_ID[room.currentEvent.cardId].name}
-              rule={formatEventEffect(room.currentEvent)}
-              footerLeft={
-                room.currentEvent.target
-                  ? MATERIAL_META[room.currentEvent.target].name
-                  : 'Everyone'
-              }
-              footerRight={`${room.currentEvent.endsRound - room.round + 1} left`}
-            />
-          ) : (
-            <EmptyCardSlot label="No event now" />
-          )}
+      {/* Events & Public Orders side-by-side in matching horizontal ticket style with distinct warm colors */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Events — Amber zone */}
+        <section className="scf-zone scf-zone-event lg:col-span-5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ev-accent)' }}>
+              Events
+            </h2>
+            <span className="text-[13px] font-medium" style={{ color: 'var(--ev-accent)' }}>
+              {room.currentEvent
+                ? `Active through Rd ${room.currentEvent.endsRound}`
+                : 'Starts Round 3'}
+            </span>
+          </div>
 
-          {room.upcomingEvents.map((ev, idx) => (
-            <GameCard
-              key={`${ev.cardId}-${idx}`}
-              topLeft={idx === 0 ? `Event · Rd ${ev.startsRound}` : `Event · Rd ${ev.startsRound}`}
-              markKind="event"
-              art={getEventArt(ev.cardId)}
-              name={EVENT_BY_ID[ev.cardId].name}
-              rule={formatEventEffect(ev)}
-              footerLeft={ev.target ? MATERIAL_META[ev.target].name : 'Everyone'}
-              footerRight={`${EVENT_BY_ID[ev.cardId].rounds} rds`}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Public orders */}
-      <section className="scf-panel p-5 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">Public orders</h2>
-          <span className="text-[14px] text-[var(--muted)]">Pick at most 1 order per night</span>
-        </div>
-        <div className="flex flex-wrap gap-5">
-          {room.publicOrders.map((slot, idx) => {
-            if (slot.cardId === null) {
-              return <EmptyCardSlot key={slot.slot} label={`Slot ${slot.slot}`} />;
-            }
-            const o = ORDER_BY_ID[slot.cardId];
-            const picked =
-              me.tonightOrderPick?.kind === 'public' &&
-              me.tonightOrderPick.slotIndex === idx;
-            const canFill = hasEnoughGoods(me.stock, o.needs);
-            const rushBonus = room.currentEvent?.cardId === 'rush_orders' ? 1 : 0;
-
-            return (
-              <CardWithControls
-                key={slot.slot}
-                card={
-                  <GameCard
-                    topLeft={`Order · ${o.pile === 'big' ? 'Big' : 'Small'}`}
-                    markKind="order"
-                    markFilled={o.pile === 'big'}
-                    art={getOrderArt(o)}
-                    name={o.name}
-                    rule={formatOrderNeeds(o)}
-                    footerLeft={`$${o.pays}`}
-                    footerRight={`${o.points + rushBonus} pts`}
-                    picked={picked}
-                    disabled={!canFill && !picked}
-                    onClick={() =>
-                      onAction({
-                        type: 'pickOrder',
-                        pick: picked
-                          ? null
-                          : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
-                      })
-                    }
-                  />
-                }
-                controls={
-                  <button
-                    type="button"
-                    className={`scf-btn scf-btn-sm w-full ${picked ? 'scf-btn-active' : ''}`}
-                    disabled={busy || me.finalized || (!canFill && !picked)}
-                    onClick={() =>
-                      onAction({
-                        type: 'pickOrder',
-                        pick: picked
-                          ? null
-                          : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
-                      })
-                    }
-                  >
-                    {picked ? 'Picked' : canFill ? 'Pick order' : 'Need goods'}
-                  </button>
-                }
+          <div className="flex flex-col gap-2.5">
+            {room.currentEvent ? (
+              <EventTicket
+                event={room.currentEvent}
+                status="now"
+                round={room.round}
               />
-            );
-          })}
-        </div>
-      </section>
+            ) : (
+              <EmptyEventTicket label="No event active in Rounds 1–2." />
+            )}
 
-      {/* Machine row */}
-      <section className="scf-panel p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold">Machine row</h2>
+            {room.upcomingEvents.map((ev, idx) => (
+              <EventTicket
+                key={`${ev.cardId}-${idx}`}
+                event={ev}
+                status={idx === 0 ? 'next' : 'later'}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Public Orders — Slate-Teal zone (same horizontal ticket format as Events) */}
+        <section className="scf-zone scf-zone-order lg:col-span-7 flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
+              Public orders
+            </h2>
+            <span className="text-[13px] font-medium" style={{ color: 'var(--ord-accent)' }}>
+              Pick 1 order per night{rushBonus > 0 ? ' · Rush orders +1 pt' : ''}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            {room.publicOrders.map((slot, idx) => {
+              if (slot.cardId === null) {
+                return (
+                  <div
+                    key={slot.slot}
+                    className="rounded-[10px] border-[1.5px] border-dashed px-4 py-4 text-[14px]"
+                    style={{ borderColor: 'var(--ord-border)', color: 'var(--ord-accent)' }}
+                  >
+                    Slot {slot.slot} — empty
+                  </div>
+                );
+              }
+              const o = ORDER_BY_ID[slot.cardId];
+              const picked =
+                me.tonightOrderPick?.kind === 'public' &&
+                me.tonightOrderPick.slotIndex === idx;
+              const canFill = hasEnoughGoods(me.stock, o.needs);
+
+              return (
+                <OrderTicket
+                  key={slot.slot}
+                  order={o}
+                  variant={o.pile === 'big' ? 'big' : 'small'}
+                  slotLabel={slot.slot}
+                  stock={me.stock}
+                  rushBonus={rushBonus}
+                  picked={picked}
+                  canFill={canFill}
+                  disabled={me.finalized || (!canFill && !picked)}
+                  actionLabel={
+                    picked
+                      ? 'Picked · tap to undo'
+                      : canFill
+                      ? 'Pick order →'
+                      : 'Need goods'
+                  }
+                  onClick={() =>
+                    onAction({
+                      type: 'pickOrder',
+                      pick: picked
+                        ? null
+                        : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
+                    })
+                  }
+                />
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* Machine row — open directly on the warm paper tabletop */}
+      <section className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+          <div>
+            <h2 className="font-display text-xl font-bold">Machine row</h2>
+            <p className="text-[14px] text-[var(--muted)]">
+              Shares your card pick with upgrades and deeds. Bought cards arrive next night.
+            </p>
+          </div>
           <span className="scf-badge">
             {me.tonightCardPicks.length} of {me.maxCardPicks} card pick{me.maxCardPicks > 1 ? 's' : ''}
             {hasPurchasingOffice ? ' · -$20 off' : ''}
           </span>
         </div>
+
         <div className="flex flex-wrap gap-5">
           {room.machineRow.map((slot, pos) => {
             const m = MACHINE_BY_ID[slot.cardId];
@@ -301,7 +315,7 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
                         : onAction({ type: 'pickCard', pick: { kind: 'machine', position: pos } })
                     }
                   >
-                    {picked ? 'Picked' : `$${price}`}
+                    {picked ? 'Picked' : `Pick · $${price}`}
                   </button>
                 }
               />
@@ -310,71 +324,76 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
         </div>
       </section>
 
-      {/* Upgrade row + Deeds */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
-        <section className="scf-panel p-5 flex flex-col gap-3 lg:col-span-3">
-          <h2 className="font-display text-xl font-bold">Upgrade row</h2>
-          <div className="flex flex-wrap gap-5">
-            {room.upgradeRow.map((slot, pos) => {
-              const u = UPGRADE_BY_ID[slot.cardId];
-              const price = rowDiscount(slot.price);
-              const pickIdx = isPickedCard('upgrade', pos);
-              const picked = pickIdx !== -1;
-              const alreadyOwned =
-                u.kind === 'factory' &&
-                me.factoryUpgrades.includes(u.upgradeType as (typeof me.factoryUpgrades)[number]);
-              const canAfford =
-                !alreadyOwned && me.cash >= 0 && (picked || me.availableCash >= price);
-              return (
-                <CardWithControls
-                  key={`${slot.cardId}-${pos}`}
-                  card={
-                    <GameCard
-                      topLeft={u.kind === 'factory' ? 'Factory upg.' : 'Machine upg.'}
-                      markKind="upgrade"
-                      markFilled={u.kind === 'factory'}
-                      art={
-                        u.upgradeType === 'overdrive'
-                          ? 'overdrive'
-                          : u.kind === 'factory'
-                          ? 'upgrade_factory'
-                          : 'upgrade_machine'
-                      }
-                      name={u.name}
-                      rule={u.effect}
-                      footerLeft={u.kind === 'factory' ? 'Factory' : 'Attach'}
-                      footerRight={alreadyOwned ? 'Owned' : `$${price}`}
-                      picked={picked}
-                      disabled={!canAfford}
-                      onClick={() =>
-                        picked
-                          ? onAction({ type: 'unpickCard', index: pickIdx })
-                          : onAction({ type: 'pickCard', pick: { kind: 'upgrade', position: pos } })
-                      }
-                    />
-                  }
-                  controls={
-                    <button
-                      type="button"
-                      className={`scf-btn scf-btn-sm w-full ${picked ? 'scf-btn-active' : ''}`}
-                      disabled={busy || me.finalized || !canAfford}
-                      onClick={() =>
-                        picked
-                          ? onAction({ type: 'unpickCard', index: pickIdx })
-                          : onAction({ type: 'pickCard', pick: { kind: 'upgrade', position: pos } })
-                      }
-                    >
-                      {alreadyOwned ? 'Owned' : picked ? 'Picked' : `$${price}`}
-                    </button>
-                  }
-                />
-              );
-            })}
-          </div>
-        </section>
+      {/* Upgrades & Deeds — Sage zone */}
+      <section className="scf-zone scf-zone-upgrade flex flex-col gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--upg-accent)' }}>
+            Upgrades &amp; Deeds
+          </h2>
+          <span className="text-[13px] font-medium" style={{ color: 'var(--upg-accent)' }}>
+            Factory upgrades apply immediately when delivered · Deeds add +1 pt at reveal
+          </span>
+        </div>
 
-        <section className="scf-panel p-5 flex flex-col gap-3">
-          <h2 className="font-display text-xl font-bold">Deeds</h2>
+        <div className="flex flex-wrap gap-5 items-start">
+          {room.upgradeRow.map((slot, pos) => {
+            const u = UPGRADE_BY_ID[slot.cardId];
+            const price = rowDiscount(slot.price);
+            const pickIdx = isPickedCard('upgrade', pos);
+            const picked = pickIdx !== -1;
+            const alreadyOwned =
+              u.kind === 'factory' &&
+              me.factoryUpgrades.includes(u.upgradeType as (typeof me.factoryUpgrades)[number]);
+            const canAfford =
+              !alreadyOwned && me.cash >= 0 && (picked || me.availableCash >= price);
+            return (
+              <CardWithControls
+                key={`${slot.cardId}-${pos}`}
+                card={
+                  <GameCard
+                    topLeft={u.kind === 'factory' ? 'Factory upg.' : 'Machine upg.'}
+                    markKind="upgrade"
+                    markFilled={u.kind === 'factory'}
+                    art={
+                      u.upgradeType === 'overdrive'
+                        ? 'overdrive'
+                        : u.kind === 'factory'
+                        ? 'upgrade_factory'
+                        : 'upgrade_machine'
+                    }
+                    name={u.name}
+                    rule={u.effect}
+                    footerLeft={u.kind === 'factory' ? 'Factory' : 'Attach'}
+                    footerRight={alreadyOwned ? 'Owned' : `$${price}`}
+                    picked={picked}
+                    disabled={!canAfford}
+                    onClick={() =>
+                      picked
+                        ? onAction({ type: 'unpickCard', index: pickIdx })
+                        : onAction({ type: 'pickCard', pick: { kind: 'upgrade', position: pos } })
+                    }
+                  />
+                }
+                controls={
+                  <button
+                    type="button"
+                    className={`scf-btn scf-btn-sm w-full ${picked ? 'scf-btn-active' : ''}`}
+                    disabled={busy || me.finalized || !canAfford}
+                    onClick={() =>
+                      picked
+                        ? onAction({ type: 'unpickCard', index: pickIdx })
+                        : onAction({ type: 'pickCard', pick: { kind: 'upgrade', position: pos } })
+                    }
+                  >
+                    {alreadyOwned ? 'Owned' : picked ? 'Picked' : `Pick · $${price}`}
+                  </button>
+                }
+              />
+            );
+          })}
+
+          <div className="hidden md:block w-px self-stretch mx-1" style={{ background: 'var(--upg-border)', opacity: 0.5 }} />
+
           <CardWithControls
             card={
               <GameCard
@@ -427,23 +446,25 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
               </div>
             }
           />
-        </section>
-      </div>
+        </div>
+      </section>
 
-      {/* Vendor */}
-      <section className="scf-panel p-5 flex flex-col gap-4">
+      {/* Vendor — Terracotta zone */}
+      <section className="scf-zone scf-zone-vendor flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold">Vendor</h2>
-            <p className="text-[14px] text-[var(--muted)]">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--vnd-accent)' }}>
+              Vendor
+            </h2>
+            <p className="text-[14px]" style={{ color: 'var(--vnd-accent)' }}>
               {room.vendorPrices.vendorClosed
                 ? 'Vendor is closed for buying right now (selling still works).'
                 : `Raw materials $${me.vendorRawPrice} each · ${vendorRemaining} of ${me.vendorBuyLimit} buys left tonight`}
               {room.vendorPrices.surplusSale ? ' · Surplus sale: buys at full value!' : ''}
             </p>
           </div>
-          <span className="scf-badge">
-            Unreserved cash: ${me.availableCash}
+          <span className="scf-badge scf-badge-vendor font-display">
+            Unreserved: ${me.availableCash}
           </span>
         </div>
 
@@ -497,20 +518,25 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
           })}
         </div>
 
-        {/* Buy summary bar */}
-        <div className="rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--table)] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[15px]">
+        {/* Buy summary + inline sell row */}
+        <div
+          className="rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          style={{ background: 'var(--card)', borderColor: 'var(--vnd-border)' }}
+        >
+          <div className="text-[14px]">
             {selectedVendorUnits === 0 ? (
-              <span className="text-[var(--muted)]">Choose quantities (1–{me.vendorBuyLimit}) under the cards above.</span>
+              <span className="text-[var(--muted)]">
+                Pick quantities (1–{me.vendorBuyLimit}) underneath the raw cards above.
+              </span>
             ) : (
               <span>
-                Selected:{' '}
+                Buying{' '}
                 <strong>
                   {RAW_MATERIALS.filter((r) => (vendorSelection[r] ?? 0) > 0)
                     .map((r) => `${vendorSelection[r]} ${MATERIAL_META[r].name.toLowerCase()}`)
                     .join(', ')}
                 </strong>{' '}
-                ({selectedVendorUnits} of {vendorRemaining} allowed)
+                ({selectedVendorUnits} of {vendorRemaining} left)
               </span>
             )}
           </div>
@@ -527,9 +553,11 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
           </button>
         </div>
 
-        {/* Quick sell bar */}
-        <div className="rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--table)] p-3.5 flex flex-wrap items-center gap-3">
-          <span className="font-display font-bold text-[15px]">Sell to vendor:</span>
+        <div
+          className="rounded-xl border px-4 py-3 flex flex-wrap items-center gap-3"
+          style={{ background: 'var(--card)', borderColor: 'var(--vnd-border)' }}
+        >
+          <span className="font-display font-bold text-[15px]">Sell stock:</span>
           <select
             className="scf-select text-[14px]"
             value={sellMat}
@@ -586,6 +614,7 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
           </button>
         </div>
       </section>
+
     </div>
   );
 }

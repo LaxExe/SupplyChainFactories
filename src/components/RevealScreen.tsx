@@ -6,54 +6,53 @@ import {
   ORDER_BY_ID,
   UPGRADE_BY_ID,
   type ClientGameView,
+  type RevealEventItem,
 } from '@/engine';
-import {
-  formatOrderNeeds,
-  getMachineArt,
-  getOrderArt,
-} from '@/lib/formatters';
+import { getMachineArt } from '@/lib/formatters';
+import { OrderTicket } from './BoardTickets';
 import { GameCard } from './GameCard';
 
-interface FactoryRevealProps {
+interface RevealScreenProps {
   view: ClientGameView;
   onClose: () => void;
 }
 
-export function RevealScreen({ view, onClose }: FactoryRevealProps) {
+function kindBadgeClass(kind: RevealEventItem['kind']): string {
+  if (kind === 'public_order' || kind === 'private_order') return 'scf-badge scf-badge-order';
+  if (kind === 'machine') return 'scf-badge scf-badge-event';
+  if (kind === 'upgrade' || kind === 'deed') return 'scf-badge scf-badge-upgrade';
+  return 'scf-badge scf-badge-contract';
+}
+
+export function RevealScreen({ view, onClose }: RevealScreenProps) {
   const reveal = view.room.lastReveal;
   const [index, setIndex] = useState(0);
 
-  if (!reveal) {
-    return null;
-  }
+  if (!reveal) return null;
 
   const items = reveal.items;
   const current = items[index] ?? null;
   const remaining = Math.max(0, items.length - index - 1);
 
-  const renderWonCard = () => {
+  const renderWonVisual = () => {
     if (!current) return null;
-    if (current.kind === 'public_order' && current.cardId) {
+    if ((current.kind === 'public_order' || current.kind === 'private_order') && current.cardId) {
       const o = ORDER_BY_ID[current.cardId];
       return (
-        <GameCard
-          topLeft={`Order · ${o.pile === 'big' ? 'Big' : 'Small'}`}
-          markKind="order"
-          markFilled={o.pile === 'big'}
-          art={getOrderArt(o)}
-          name={o.name}
-          rule={formatOrderNeeds(o)}
-          footerLeft={`$${o.pays}`}
-          footerRight={`${o.points} pts`}
-          picked
-        />
+        <div className="w-full max-w-md">
+          <OrderTicket
+            order={o}
+            variant={current.kind === 'private_order' ? 'private' : o.pile === 'big' ? 'big' : 'small'}
+            picked
+          />
+        </div>
       );
     }
     if (current.kind === 'machine' && current.cardId) {
       const m = MACHINE_BY_ID[current.cardId];
       return (
         <GameCard
-          topLeft={`Machine · ${m.type}`}
+          topLeft={m.type}
           markKind="machine"
           markFilled={m.type === 'mine'}
           art={getMachineArt(m)}
@@ -69,7 +68,7 @@ export function RevealScreen({ view, onClose }: FactoryRevealProps) {
       const u = UPGRADE_BY_ID[current.cardId];
       return (
         <GameCard
-          topLeft={`Upgrade · ${u.kind}`}
+          topLeft={u.kind === 'factory' ? 'Factory upg.' : 'Machine upg.'}
           markKind="upgrade"
           markFilled={u.kind === 'factory'}
           art={u.kind === 'factory' ? 'upgrade_factory' : 'upgrade_machine'}
@@ -98,24 +97,24 @@ export function RevealScreen({ view, onClose }: FactoryRevealProps) {
     }
     return (
       <GameCard
-        topLeft={current.kind === 'contract' ? 'Contract' : 'Private order'}
-        markKind={current.kind === 'contract' ? 'contract' : 'order'}
+        topLeft="Contract"
+        markKind="contract"
         markFilled
-        art={current.kind === 'contract' ? 'supply' : 'order'}
+        art="supply"
         name={current.title}
         rule={current.summary}
         footerLeft="Resolved"
-        footerRight="Done"
+        footerRight="Signed"
         picked
       />
     );
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-5">
-      <div className="scf-panel p-5 flex flex-wrap items-center justify-between gap-3">
+    <main className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">
+          <h1 className="font-display text-3xl font-bold tracking-tight">
             Night {reveal.round} Reveal
           </h1>
           <p className="text-[15px] text-[var(--muted)]">
@@ -142,27 +141,34 @@ export function RevealScreen({ view, onClose }: FactoryRevealProps) {
 
       {current && (
         <section className="scf-panel p-6 flex flex-col md:flex-row gap-6 items-start">
-          <div className="shrink-0">{renderWonCard()}</div>
+          <div className="shrink-0">{renderWonVisual()}</div>
           <div className="flex-1 flex flex-col gap-4 min-w-0">
-            <div>
+            <div className="flex flex-col gap-1.5">
+              <div>
+                <span className={kindBadgeClass(current.kind)}>
+                  {current.kind.replace('_', ' ')}
+                </span>
+              </div>
               <h2 className="font-display text-2xl font-bold">{current.title}</h2>
-              <p className="text-[16px] mt-1">{current.summary}</p>
+              <p className="text-[16px]">{current.summary}</p>
             </div>
 
             {current.contenders.length > 0 && (
               <div className="flex flex-col gap-2">
-                <div className="text-[14px] font-semibold text-[var(--muted)]">
+                <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                   Who picked it
                 </div>
                 {current.contenders.map((c) => (
                   <div
                     key={c.uid}
-                    className={`rounded-lg border-[1.5px] border-[var(--ink)] p-3 flex flex-wrap items-center justify-between gap-2 ${
-                      c.won ? 'bg-[var(--ink)] text-[var(--card)]' : 'bg-[var(--table)]'
+                    className={`rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
+                      c.won
+                        ? 'bg-[var(--ink)] text-[var(--card)] border-[var(--ink)]'
+                        : 'bg-[var(--table)] border-[var(--rule)]'
                     }`}
                   >
                     <span className="font-display font-bold">
-                      {c.displayName} · {c.pointsAtStart} points
+                      {c.displayName} · {c.pointsAtStart} {c.pointsAtStart === 1 ? 'pt' : 'pts'}
                     </span>
                     <span className="text-[14px] font-medium">{c.note}</span>
                   </div>
@@ -179,17 +185,18 @@ export function RevealScreen({ view, onClose }: FactoryRevealProps) {
         </section>
       )}
 
-      {/* Other results list */}
       {items.length > 1 && (
-        <section className="scf-panel p-5 flex flex-col gap-3">
+        <section className="flex flex-col gap-2.5">
           <h3 className="font-display text-lg font-bold">All night {reveal.round} results</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {items.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
-                className={`text-left rounded-lg border-[1.5px] border-[var(--ink)] p-3 cursor-pointer transition ${
-                  idx === index ? 'bg-[var(--ink)] text-[var(--card)]' : 'bg-[var(--table)]'
+                className={`text-left rounded-xl border p-3 cursor-pointer transition ${
+                  idx === index
+                    ? 'bg-[var(--ink)] text-[var(--card)] border-[var(--ink)]'
+                    : 'bg-[var(--card)] border-[var(--rule)] hover:border-[var(--ink)]'
                 }`}
                 onClick={() => setIndex(idx)}
               >
@@ -201,14 +208,17 @@ export function RevealScreen({ view, onClose }: FactoryRevealProps) {
         </section>
       )}
 
-      {/* Next cards entering rows */}
-      <section className="scf-panel p-5 flex flex-col gap-3">
-        <h3 className="font-display text-lg font-bold">Updated card rows</h3>
-        <p className="text-[14px] text-[var(--muted)]">
-          Machines: {reveal.newMachineRow.map((s) => MACHINE_BY_ID[s.cardId].name).join(', ')}
+      <section className="scf-zone scf-zone-upgrade flex flex-col gap-1.5">
+        <h3 className="font-display text-base font-bold" style={{ color: 'var(--upg-accent)' }}>
+          Updated card rows
+        </h3>
+        <p className="text-[14px]">
+          <strong>Machines:</strong>{' '}
+          {reveal.newMachineRow.map((s) => MACHINE_BY_ID[s.cardId].name).join(', ')}
         </p>
-        <p className="text-[14px] text-[var(--muted)]">
-          Upgrades: {reveal.newUpgradeRow.map((s) => UPGRADE_BY_ID[s.cardId].name).join(', ')}
+        <p className="text-[14px]">
+          <strong>Upgrades:</strong>{' '}
+          {reveal.newUpgradeRow.map((s) => UPGRADE_BY_ID[s.cardId].name).join(', ')}
         </p>
       </section>
     </main>

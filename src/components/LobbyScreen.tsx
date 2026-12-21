@@ -44,19 +44,24 @@ export function LobbyScreen({
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-2xl flex flex-col gap-6">
-        {/* Top bar */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--card)] shadow-[2px_2px_0_var(--ink)] flex items-center justify-center">
+      <div className="w-full max-w-2xl flex flex-col gap-7">
+        {/* Editorial header directly on the warm paper table */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div
+              className="w-11 h-11 rounded-xl border-[1.5px] border-[var(--ink)] flex items-center justify-center shadow-[2px_2px_0_var(--ink)]"
+              style={{ background: 'var(--card)' }}
+            >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 20V10l6 4v-4l6 4V6h6v14z" />
               </svg>
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold leading-tight">SupplyChainFactories</h1>
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight">
+                SupplyChainFactories
+              </h1>
               <p className="text-[14px] text-[var(--muted)]">
-                {mode === 'firebase' ? 'Firebase Live' : 'Local Dev Mode (multi-tab ready)'}
+                {mode === 'firebase' ? 'Firebase Live' : 'Local Dev Mode · multi-tab ready'}
               </p>
             </div>
           </div>
@@ -65,9 +70,8 @@ export function LobbyScreen({
           </button>
         </div>
 
-        {/* Tagline panel */}
-        <div className="scf-panel p-5 flex flex-col gap-1">
-          <p className="font-display text-xl font-bold">
+        <div className="flex flex-col gap-1">
+          <p className="font-display text-xl font-semibold">
             Build a factory. Out-trade your friends.
           </p>
           <p className="text-[15px] text-[var(--muted)]">
@@ -128,7 +132,6 @@ export function LobbyScreen({
           </div>
         ) : (
           <div className="scf-panel p-6 flex flex-col gap-5">
-            {/* Room code */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
               <div>
                 <div className="text-[13px] text-[var(--muted)] font-medium">Room code</div>
@@ -144,13 +147,12 @@ export function LobbyScreen({
                 >
                   {copied ? 'Copied!' : 'Copy code'}
                 </button>
-                <button type="button" className="scf-btn" onClick={onLeaveRoom}>
+                <button type="button" className="scf-btn scf-btn-ghost" onClick={onLeaveRoom}>
                   Leave
                 </button>
               </div>
             </div>
 
-            {/* Players + empty seats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[0, 1, 2, 3].map((seatIdx) => {
                 const uid = view.room.playerIds[seatIdx];
@@ -159,7 +161,7 @@ export function LobbyScreen({
                   return (
                     <div
                       key={seatIdx}
-                      className="rounded-lg border-[1.5px] border-dashed border-[var(--muted)] p-4 text-[15px] text-[var(--muted)] flex items-center justify-center"
+                      className="rounded-xl border-[1.5px] border-dashed border-[var(--rule)] p-4 text-[15px] text-[var(--muted)] flex items-center justify-center"
                     >
                       Waiting for a player
                     </div>
@@ -169,13 +171,13 @@ export function LobbyScreen({
                 return (
                   <div
                     key={uid}
-                    className="rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--table)] p-4 flex items-center justify-between gap-2"
+                    className="rounded-xl border border-[var(--ink)] bg-[var(--table)] p-4 flex items-center justify-between gap-2"
                   >
                     <span className="font-display font-bold text-[16px] truncate">
                       {player.displayName}
                       {uid === view.me.uid ? ' (you)' : ''}
                     </span>
-                    <span className={`scf-badge ${isHost ? 'scf-badge-solid' : ''}`}>
+                    <span className={`scf-badge ${isHost ? 'scf-badge-solid' : 'scf-badge-upgrade'}`}>
                       {isHost ? 'Host' : 'Ready'}
                     </span>
                   </div>
@@ -183,7 +185,6 @@ export function LobbyScreen({
               })}
             </div>
 
-            {/* Status line + Start button */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--rule)]">
               <p className="text-[15px]">
                 {(() => {
