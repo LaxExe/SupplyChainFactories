@@ -1,0 +1,263 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Database: Cloud Firestore Standard edition, (default), nam5
+// Authority model: Strictly server-authoritative (Admin SDK bypasses
+// these rules for all game mutations, projections, and secrets).
+// Clients only read allowed projections and create strictly validated
+// 'pending' intent documents under their own intents subcollection.
+//
+// Collection: roomCodes/{code}
+//   - roomId: string (server-managed) - Target room document ID
+//   - createdAt: timestamp (server-managed) - Creation timestamp
+//   Access: Authenticated 'get' only; 'list' and all writes denied.
+//
+// Collection: rooms/{roomId}
+//   - roomCode: string (server-managed)
+//   - hostUid: string (server-managed)
+//   - status: string ('lobby'|'crate'|'playing'|'finished')
+//   - round: int (1-15)
+//   - phase: string ('lobby'|'crate'|'night'|'reveal'|'day'|'finished')
+//   - playerIds: list<string> - UIDs of room members (authority source for reads)
+//   - players: map - Keyed by uid, PUBLIC summaries only (no private state/PII)
+//   - publicOrders: list/map - Shared order slots A, B, C
+//   - machineRow: list<map> - Up to 5 { cardId, price }
+//   - upgradeRow: list<map> - Up to 3 { cardId, price }
+//   - events: map - Current + 2 upcoming events
+//   - vendorPrices: map - Current raw buy/sell prices
+//   - reveal: map - Current round reveal sequence data
+//   - createdAt, updatedAt: timestamp
+//   Access: Read by room members (request.auth.uid in resource.data.playerIds);
+//           all writes denied.
+//
+// Collection: rooms/{roomId}/posts/{postId}
+//   - type: string ('supply'|'swap'|'loan'|'iou')
+//   - posterSide: string
+//   - terms: map
+//   - roundPosted: int
+//   - expiresRound: int
+//   - status: string ('open'|'closed'|'expired')
+//   Privacy invariant: NEVER stores posterUid or displayName (server-enforced).
+//   Access: Read by members of parent room; all writes denied.
+//
+// Collection: rooms/{roomId}/players/{uid}
+//   - stock, mines, machines, unattachedUpgrades, factoryUpgrades,
+//     privateOrder, privateOrderCandidates, cash, reservedCash,
+//     reservedGoods, vendorBuysTonight, salesOfficeUsedTonight,
+//     myPostIds, tonightPicks, lastDayReport, theme ('light'|'dark')
+//   Access: Read only by owner (uid) who is a member of parent room;
+//           all writes denied.
+//
+// Collection: rooms/{roomId}/players/{uid}/contracts/{contractId}
+//   - type, role, terms, status, signedRound, daysLeft, dueDay, pendingRateChange
+//   Privacy invariant: NEVER stores counterparty UID or name (server-enforced).
+//   Access: Read only by owner (uid) who is a member of parent room;
+//           all writes denied.
+//
+// Collection: rooms/{roomId}/players/{uid}/sentOffers/{offerId}
+//   - postId, terms, status, roundSent
+//   Privacy invariant: NEVER stores poster UID or name (server-enforced).
+//   Access: Read only by owner (uid) who is a member of parent room;
+//           all writes denied.
+//
+// Collection: rooms/{roomId}/players/{uid}/receivedOffers/{offerId}
+//   - postId, terms, status, roundReceived
+//   Privacy invariant: NEVER stores offerer UID or name (server-enforced).
+//   Access: Read only by owner (uid) who is a member of parent room;
+//           all writes denied.
+//
+// Collection: rooms/{roomId}/players/{uid}/intents/{intentId}
+//   - uid: string (required, immutable, == request.auth.uid)
+//   - round: int (required, immutable, 1 <= round <= 15)
+//   - type: string (required, immutable, allowlisted intent type)
+//   - payload: map (required, immutable, size() <= 32)
+//   - status: string (required, must be 'pending' on create)
+//   - createdAt: timestamp (required, immutable, == request.time)
+//   Access: Read by owner (uid) who is a member of parent room.
+//           Create by owner (uid) who is a member of parent room with strict
+//           schema validation via isValidIntent().
+//           Update and delete denied (server-only).
+//
+// Collection: rooms/{roomId}/server/{docId=**}
+//   - RNG seed, decks/discards, secret crate picks, canonical counterparty
+//     mappings, action replay log.
+//   Access: Strictly denied for all clients (Admin SDK only).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated with Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller matches the path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if caller is listed in a room document's playerIds array.
+    // Used on rooms/{roomId} itself (compatible with array-contains list queries).
+    function isDocRoomMember() {
+      return isAuthenticated() &&
+             request.auth.uid in resource.data.playerIds;
+    }
+
+    // Check if the parent room exists and the authenticated caller is a member.
+    // Safely guards against missing rooms or malformed playerIds fields.
+    function isRoomMember(roomId) {
+      let roomPath = /databases/$(database)/documents/rooms/$(roomId);
+      return isAuthenticated() &&
+             exists(roomPath) &&
+             ('playerIds' in get(roomPath).data) &&
+             get(roomPath).data.playerIds is list &&
+             request.auth.uid in get(roomPath).data.playerIds;
+    }
+
+    // Verify UID field matches caller when present (used alongside strict create checks)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Allowlist of valid client night/setup intent types (docs/firebase-db-schema.md)
+    function isValidIntentType(intentType) {
+      return intentType is string && intentType in [
+        'vendorBuy',
+        'vendorSell',
+        'setMachine',
+        'attachUpgrade',
+        'pickOrder',
+        'pickCard',
+        'postContract',
+        'sendOffer',
+        'withdrawOffer',
+        'declinePost',
+        'acceptOffer',
+        'cancelContract',
+        'proposeRateChange',
+        'answerRateChange',
+        'throwAwayMachine',
+        'chooseCrate',
+        'choosePrivateOrder',
+        'setTheme',
+        'finalize',
+        'unfinalize'
+      ];
+    }
+
+    // Strictly validate client-submitted intent documents on create.
+    // Note: Updates and deletes are denied on intents, preventing update bypasses.
+    // The server-side resolver must still deeply validate payload contents per type
+    // (CEL cannot recursively bound nested values inside an arbitrary map).
+    function isValidIntent(data) {
+      let allowedKeys = ['uid', 'round', 'type', 'payload', 'status', 'createdAt'];
+      return hasRequiredFields(allowedKeys) &&
+             hasOnlyAllowedFields(allowedKeys) &&
+             data.uid is string &&
+             data.uid == request.auth.uid &&
+             uidUnchanged() &&
+             data.status is string &&
+             data.status == 'pending' &&
+             data.round is int &&
+             data.round >= 1 &&
+             data.round <= 15 &&
+             isValidIntentType(data.type) &&
+             data.payload is map &&
+             data.payload.size() <= 32 &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Lobby room code lookup: allow single-doc 'get' for authenticated users
+    // only. 'list' is explicitly denied so active room codes cannot be scraped.
+    match /roomCodes/{code} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Shared room metadata and public game state.
+    match /rooms/{roomId} {
+      allow read: if isDocRoomMember();
+      allow create, update, delete: if false;
+
+      // Anonymous public market posts visible to members of the parent room.
+      match /posts/{postId} {
+        allow read: if isRoomMember(roomId);
+        allow create, update, delete: if false;
+      }
+
+      // Strictly private per-player factory state.
+      match /players/{uid} {
+        allow read: if isOwner(uid) && isRoomMember(roomId);
+        allow create, update, delete: if false;
+
+        // Anonymized signed contracts visible only to this player.
+        match /contracts/{contractId} {
+          allow read: if isOwner(uid) && isRoomMember(roomId);
+          allow create, update, delete: if false;
+        }
+
+        // Offers submitted by this player on public posts.
+        match /sentOffers/{offerId} {
+          allow read: if isOwner(uid) && isRoomMember(roomId);
+          allow create, update, delete: if false;
+        }
+
+        // Offers received on this player's own posts.
+        match /receivedOffers/{offerId} {
+          allow read: if isOwner(uid) && isRoomMember(roomId);
+          allow create, update, delete: if false;
+        }
+
+        // Action intents submitted by this player for server execution.
+        match /intents/{intentId} {
+          allow read: if isOwner(uid) && isRoomMember(roomId);
+          allow create: if isOwner(uid) &&
+                           isRoomMember(roomId) &&
+                           isValidIntent(request.resource.data);
+          allow update, delete: if false;
+        }
+      }
+
+      // Server-only authoritative secrets (decks, RNG seed, crate picks,
+      // canonical counterparty mappings, replay log). Inaccessible to clients.
+      match /server/{docId=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny for all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
