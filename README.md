@@ -23,6 +23,7 @@ When Firebase env vars (`.env.local`, copied from `.env.example`) are present, m
 
 ## Documentation
 
+- [How to play](docs/how-to-play.md) — Quick-start rules guide for players.
 - [Card and screen design](docs/card-and-screen-design.md) — Visual design system, card layout, deck displays, lobby, tabs, and reveal screen.
 - [Game engine spec](docs/game-engine-spec.md) — Complete rules specification, round resolution order, constants, and all card lists (64 orders, 40 machines, 24 upgrades, 12 events).
 - [Firebase DB schema](docs/firebase-db-schema.md) — Serverless Cloud Firestore data model, security rules, and free-tier architecture notes.
