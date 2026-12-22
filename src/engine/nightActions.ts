@@ -25,8 +25,15 @@ import {
   isEventActive,
   isFactoryUpgradeAlreadyOwnedOrQueued,
 } from './helpers';
+import { runPendingBots } from './botAI';
 import { resolveRevealAndDay } from './resolution';
-import { applyCrateChoice, maybeFinishCratePhase, startGame } from './setup';
+import {
+  addBotToRoom,
+  applyCrateChoice,
+  maybeFinishCratePhase,
+  removeBotFromRoom,
+  startGame,
+} from './setup';
 import type {
   CanonicalGameState,
   ContractOffer,
@@ -177,6 +184,34 @@ export function applyGameAction(
   uid: string,
   action: GameAction
 ): ActionResult {
+  const res = applyGameActionCore(state, uid, action);
+  if (!res.ok) return res;
+
+  // Automatically let Medium AI bots take their turns after human actions
+  const actorIsBot = Boolean(state.players[uid]?.isBot);
+  if (
+    !actorIsBot &&
+    action.type !== 'setTheme' &&
+    action.type !== 'addBot' &&
+    action.type !== 'removeBot' &&
+    (state.phase === 'crate' || state.phase === 'night')
+  ) {
+    const reactToContracts =
+      action.type === 'sendOffer' || action.type === 'postContract';
+    const botTriggered = runPendingBots(state, applyGameActionCore, reactToContracts);
+    if (botTriggered) {
+      return { ok: true, triggeredReveal: true };
+    }
+  }
+
+  return res;
+}
+
+function applyGameActionCore(
+  state: CanonicalGameState,
+  uid: string,
+  action: GameAction
+): ActionResult {
   const player = state.players[uid];
   if (!player) {
     return { ok: false, error: 'You are not in this room.' };
@@ -186,6 +221,18 @@ export function applyGameAction(
   if (action.type === 'setTheme') {
     player.theme = action.theme === 'dark' ? 'dark' : 'light';
     state.updatedAt = Date.now();
+    return { ok: true, triggeredReveal: false };
+  }
+
+  if (action.type === 'addBot') {
+    const res = addBotToRoom(state, uid);
+    if (!res.ok) return res;
+    return { ok: true, triggeredReveal: false };
+  }
+
+  if (action.type === 'removeBot') {
+    const res = removeBotFromRoom(state, uid, action.targetUid);
+    if (!res.ok) return res;
     return { ok: true, triggeredReveal: false };
   }
 

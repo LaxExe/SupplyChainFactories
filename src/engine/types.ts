@@ -318,6 +318,7 @@ export interface PlayerStanding {
 export interface PlayerState {
   uid: string;
   displayName: string;
+  isBot?: boolean;
   connected: boolean;
   removed: boolean;
   theme: 'light' | 'dark';
@@ -404,6 +405,8 @@ export interface CanonicalGameState {
 }
 
 export type GameAction =
+  | { type: 'addBot' }
+  | { type: 'removeBot'; targetUid: string }
   | { type: 'startGame' }
   | { type: 'removePlayer'; targetUid: string }
   | { type: 'chooseCrate'; choice: CrateChoice }
@@ -437,6 +440,7 @@ export type GameAction =
 export interface PublicPlayerSummary {
   uid: string;
   displayName: string;
+  isBot?: boolean;
   company: CompanyId | null;
   startingCrate: CrateChoice | null;
   points: number;

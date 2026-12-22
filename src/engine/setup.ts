@@ -1,3 +1,4 @@
+import { BOT_ROSTER } from './botAI';
 import {
   BASIC_MACHINE_IDS,
   COMPANIES,
@@ -160,6 +161,56 @@ export function joinRoom(
   }
   state.playerIds.push(uid);
   state.players[uid] = makeEmptyPlayer(uid, displayName.trim().slice(0, 24) || `Player ${state.playerIds.length}`);
+  state.updatedAt = Date.now();
+  return { ok: true };
+}
+
+export function addBotToRoom(
+  state: CanonicalGameState,
+  actorUid: string
+): { ok: true; botUid: string } | { ok: false; error: string } {
+  if (actorUid !== state.hostUid) {
+    return { ok: false, error: 'Only the host can add bots.' };
+  }
+  if (state.status !== 'lobby') {
+    return { ok: false, error: 'Bots can only be added in the lobby.' };
+  }
+  if (state.playerIds.length >= GAME_CONSTANTS.MAX_PLAYERS) {
+    return { ok: false, error: 'This room is full (4 players max).' };
+  }
+
+  const existingNames = new Set(
+    state.playerIds.map((id) => state.players[id]?.displayName)
+  );
+  const chosen =
+    BOT_ROSTER.find((b) => !existingNames.has(b.name)) ??
+    { name: `Bot ${state.nextId}`, style: 'balanced' as const };
+  const botUid = `bot_${state.nextId++}`;
+  const botPlayer = makeEmptyPlayer(botUid, chosen.name);
+  botPlayer.isBot = true;
+  state.playerIds.push(botUid);
+  state.players[botUid] = botPlayer;
+  state.updatedAt = Date.now();
+  return { ok: true, botUid };
+}
+
+export function removeBotFromRoom(
+  state: CanonicalGameState,
+  actorUid: string,
+  targetUid: string
+): { ok: true } | { ok: false; error: string } {
+  if (actorUid !== state.hostUid) {
+    return { ok: false, error: 'Only the host can remove bots.' };
+  }
+  if (state.status !== 'lobby') {
+    return { ok: false, error: 'Bots can only be removed in the lobby.' };
+  }
+  const target = state.players[targetUid];
+  if (!target || !target.isBot) {
+    return { ok: false, error: 'Bot not found.' };
+  }
+  state.playerIds = state.playerIds.filter((id) => id !== targetUid);
+  delete state.players[targetUid];
   state.updatedAt = Date.now();
   return { ok: true };
 }

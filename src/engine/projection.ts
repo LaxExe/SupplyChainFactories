@@ -45,6 +45,7 @@ export function projectPublicRoom(state: CanonicalGameState): PublicRoomView {
     players[uid] = {
       uid: p.uid,
       displayName: p.displayName,
+      isBot: Boolean(p.isBot),
       company: p.company,
       startingCrate: p.crateRevealed ? p.crateChoice : null,
       points: p.points,
