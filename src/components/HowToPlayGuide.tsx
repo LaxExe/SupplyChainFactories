@@ -246,10 +246,11 @@ export function HowToPlayGuide() {
             ) — so steel made in the morning can become cable the same day.
           </p>
           <p className="text-[14px] leading-relaxed">
-            A new machine arrives at the start of the next night, set to Once. If your{' '}
+            Every machine starts set to <strong>Off</strong> — including your starting machine and
+            newly bought machines — so turn on the ones you want to run. If your{' '}
             {GAME_CONSTANTS.BASE_MACHINE_SLOTS} slots are full, throw one away first (free, nothing
-            back). <strong>Mine cards</strong> are different: they add +
-            {GAME_CONSTANTS.MINE_CARD_OUTPUT} a day of a raw material and don’t take a slot.
+            back). <strong>Mine cards</strong> are different: they add +2 or +1 a day of a raw
+            material and don’t take a slot.
           </p>
         </div>
 
@@ -270,7 +271,7 @@ export function HowToPlayGuide() {
             name={copperMine.name}
             rule={describeMachineRecipe(copperMine)}
             footerLeft="No slot"
-            footerRight="$30"
+            footerRight="$40"
           />
         </div>
       </div>
@@ -290,10 +291,10 @@ export function HowToPlayGuide() {
           </p>
           <ul className="text-[14px] leading-snug list-disc pl-5 flex flex-col gap-1.5">
             <li>
-              <strong>Machine row:</strong> 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
+              <strong>Machine row:</strong> 7 cards priced $40, $50, $60, $70, $80, $90 and $100.
             </li>
             <li>
-              <strong>Upgrade row:</strong> 3 cards priced $30, $50 and $70.
+              <strong>Upgrade row:</strong> 3 cards priced $40, $50 and $60.
             </li>
             <li>
               Longest waiting cards are cheapest. After each reveal, bought cards leave, 1 or 2
@@ -313,8 +314,8 @@ export function HowToPlayGuide() {
           </div>
           <p className="text-[14px] leading-relaxed">
             <strong>Deeds</strong> turn cash into points. Each deed is worth 1 point. Your first
-            costs $120, and each one after costs $40 more (up to 5). Nobody can take a deed from
-            you.
+            costs $100, and each one after costs $30 more ($100, $130, $160, $190, $220). Nobody can
+            take a deed from you.
           </p>
         </div>
 
@@ -336,7 +337,7 @@ export function HowToPlayGuide() {
             name="Deed"
             rule="Worth 1 point. Never taken away. Max 5."
             footerLeft="1 of 5"
-            footerRight="$120"
+            footerRight="$100"
           />
         </div>
       </div>

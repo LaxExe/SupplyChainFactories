@@ -61,7 +61,7 @@ At night, set each machine to **Off**, **Once** or **Twice**. The setting stays 
 
 You never arrange your machines. Each day, machines that use only raw materials run first, then machines that use products. So steel made in the morning can become cable the same day.
 
-You have 8 machine slots. A new machine arrives at the start of the next night, set to Once. If your slots are full, throw one away first; it’s free, but you get nothing back. Mine cards are different: they add +2 a day of a raw material and don’t take a slot.
+You have 8 machine slots. Every machine starts set to Off (both your starting machine and newly bought machines). If your slots are full, throw one away first; it’s free, but you get nothing back. Mine cards are different: they add +2 or +1 a day of a raw material and don’t take a slot.
 
 ## Buying cards
 
@@ -69,8 +69,8 @@ Each night you get **one card pick** in total: a machine, an upgrade or a deed.
 
 **Machines and upgrades** are bought from two rows of face-up cards. Every card is one of a kind.
 
-- The machine row has 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
-- The upgrade row has 3 cards priced $30, $50 and $70.
+- The machine row has 7 cards priced $40, $50, $60, $70, $80, $90 and $100.
+- The upgrade row has 3 cards priced $40, $50 and $60.
 - The cards that have waited longest are the cheapest. After each reveal, bought cards leave, 1 or 2 leftmost machines are pushed out, the rest slide toward the cheap end, and new cards fill the expensive end. If nobody buys an upgrade, its oldest card is thrown out.
 
 So waiting makes a card cheaper, but someone else might take it first.
@@ -80,7 +80,7 @@ So waiting makes a card cheaper, but someone else might take it first.
 - **Machine upgrades** go on one machine and stay there for good, for example letting it run three times a day.
 - **Factory upgrades** help your whole factory for the rest of the game, for example cheaper vendor prices or extra slots.
 
-**Deeds** turn cash into points. Each deed is worth 1 point. Your first costs $120, and each one after costs $40 more. You can own up to 5. Nobody can take a deed from you.
+**Deeds** turn cash into points. Each deed is worth 1 point. Your first costs $100, and each one after costs $30 more ($100, $130, $160, $190, $220). You can own up to 5. Nobody can take a deed from you.
 
 ## Orders
 
