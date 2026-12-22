@@ -178,7 +178,8 @@ export function HowToPlayGuide() {
             </li>
             <li className="rounded-lg border border-[var(--rule)] bg-[var(--table)] px-3.5 py-2.5">
               <span className="font-display font-bold">3. Day.</span> Your factory runs by itself:
-              mines dig, machines make goods, and deals deliver. Next night opens with a report.
+              mines dig, machines make goods, deals deliver, and everyone receives a random{' '}
+              <strong>+$20–$60</strong> daily payout. Next night opens with a report.
             </li>
           </ol>
           <p className="text-[13px] rounded-lg border border-dashed border-[var(--ink)] px-3 py-2 font-medium">
@@ -346,15 +347,16 @@ export function HowToPlayGuide() {
           <h3 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
             Orders &amp; ties
           </h3>
-          <span className="scf-badge scf-badge-order">1 order / night · $80 per pt</span>
+          <span className="scf-badge scf-badge-order">1 order / night · $95–$290</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-7 flex flex-col gap-2.5 text-[14px] leading-relaxed">
             <p>
               Orders are where most of your points come from. Each asks for exact amounts of 1–3
-              kinds of products or advanced goods. Advanced goods count double, and every point pays{' '}
-              <strong>${GAME_CONSTANTS.ORDER_PAY_PER_POINT}</strong>.
+              kinds of products or advanced goods. Advanced goods count double. Orders pay{' '}
+              <strong>$95</strong> (2 pts), <strong>$145</strong> (3 pts), <strong>$190</strong>{' '}
+              (4 pts), <strong>$240</strong> (5 pts), or <strong>$290</strong> (6 pts).
             </p>
             <ul className="list-disc pl-5 flex flex-col gap-1.5">
               <li>

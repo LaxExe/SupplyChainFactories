@@ -36,7 +36,7 @@ Each of the 15 rounds has three parts.
 
 1. **Night.** Everyone plans in secret at the same time. When you’re done, you press **Finalize**. You can undo it until the last player finalizes.
 2. **Reveal.** Once everyone has finalized, the results are shown in order: new deals are signed, then orders are filled, then cards are bought.
-3. **Day.** Your factory runs by itself. Mines dig, machines make goods, deals deliver, and every player receives +$40. Then the next night starts with a report of what you made.
+3. **Day.** Your factory runs by itself. Mines dig, machines make goods, deals deliver, and every player receives the same random daily payout (+$20, $30, $40, $50, or $60). Then the next night starts with a report of what you made.
 
 The game ends after the round 15 reveal. There’s no day 15, so plan your last goods for night 15 ahead of time.
 
@@ -84,7 +84,7 @@ So waiting makes a card cheaper, but someone else might take it first.
 
 ## Orders
 
-Orders are where most of your points come from. Each order asks for exact amounts of 1–3 kinds of products or advanced goods. Advanced goods count double, so orders that need cable or alloy are worth more. Every point pays $80.
+Orders are where most of your points come from. Each order asks for exact amounts of 1–3 kinds of products or advanced goods. Advanced goods count double, so orders that need cable or alloy are worth more. Orders pay $95 (2 points), $145 (3 points), $190 (4 points), $240 (5 points), or $290 (6 points).
 
 You can fill **one order a night**, and there are two kinds:
 
