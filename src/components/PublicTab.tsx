@@ -9,9 +9,9 @@ import {
   type GameAction,
 } from '@/engine';
 import { formatContractTerms } from '@/lib/formatters';
-import { OrderTicket } from './BoardTickets';
+import { OrderGameCard } from './BoardTickets';
 import { EventGantt } from './EventGantt';
-import { CardWithControls, GameCard } from './GameCard';
+import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
 import { ProductionChart } from './ProductionChart';
 import { ContractEmptyArt } from './SceneBackdrop';
 
@@ -139,18 +139,10 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="flex flex-wrap gap-5 items-start">
           {room.publicOrders.map((slot, idx) => {
             if (slot.cardId === null) {
-              return (
-                <div
-                  key={slot.slot}
-                  className="rounded-[10px] border-[1.5px] border-dashed px-4 py-4 text-[14px]"
-                  style={{ borderColor: 'var(--ord-border)', color: 'var(--ord-accent)' }}
-                >
-                  Slot {slot.slot} — empty
-                </div>
-              );
+              return <EmptyCardSlot key={slot.slot} label={`Slot ${slot.slot} · empty`} />;
             }
             const o = ORDER_BY_ID[slot.cardId];
             const picked =
@@ -159,7 +151,7 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
             const canFill = hasEnoughGoods(me.stock, o.needs);
 
             return (
-              <OrderTicket
+              <OrderGameCard
                 key={slot.slot}
                 order={o}
                 variant={o.pile === 'big' ? 'big' : 'small'}
@@ -171,9 +163,9 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
                 disabled={busy || me.finalized || (!canFill && !picked)}
                 actionLabel={
                   picked
-                    ? 'Picked · tap to undo'
+                    ? 'Picked · Undo'
                     : canFill
-                    ? 'Pick order →'
+                    ? 'Pick order'
                     : 'Need goods'
                 }
                 onClick={() =>

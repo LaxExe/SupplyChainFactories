@@ -10,7 +10,7 @@ import {
 } from '@/engine';
 import { getMachineArt } from '@/lib/formatters';
 import { playClick, playTabSwitch } from '@/lib/soundEffects';
-import { OrderTicket } from './BoardTickets';
+import { OrderGameCard } from './BoardTickets';
 import { GameCard } from './GameCard';
 
 interface RevealScreenProps {
@@ -40,13 +40,11 @@ export function RevealScreen({ view, onClose }: RevealScreenProps) {
     if ((current.kind === 'public_order' || current.kind === 'private_order') && current.cardId) {
       const o = ORDER_BY_ID[current.cardId];
       return (
-        <div className="w-full max-w-md">
-          <OrderTicket
-            order={o}
-            variant={current.kind === 'private_order' ? 'private' : o.pile === 'big' ? 'big' : 'small'}
-            picked
-          />
-        </div>
+        <OrderGameCard
+          order={o}
+          variant={current.kind === 'private_order' ? 'private' : o.pile === 'big' ? 'big' : 'small'}
+          picked
+        />
       );
     }
     if (current.kind === 'machine' && current.cardId) {

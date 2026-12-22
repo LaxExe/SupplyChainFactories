@@ -12,6 +12,7 @@ import {
 } from '@/engine';
 import { formatEventEffect } from '@/lib/formatters';
 import { CornerMark } from './CornerMark';
+import { CardWithControls, GameCard } from './GameCard';
 
 export function MaterialChip({
   materialId,
@@ -289,4 +290,97 @@ export function OrderTicket({
   }
 
   return <div className={classes.join(' ')}>{content}</div>;
+}
+
+/**
+ * Portrait 3D Order Card matching the exact 150 x 228 px size and style of all other game cards.
+ */
+export function OrderGameCard({
+  order,
+  variant,
+  slotLabel,
+  stock,
+  rushBonus = 0,
+  picked = false,
+  canFill = true,
+  disabled = false,
+  onClick,
+  actionLabel,
+}: {
+  order: OrderCard;
+  variant: 'small' | 'big' | 'private';
+  slotLabel?: string;
+  stock?: MaterialBag;
+  rushBonus?: number;
+  picked?: boolean;
+  canFill?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  actionLabel?: string;
+}) {
+  const displayPoints =
+    variant === 'private'
+      ? Math.max(0, order.points - 1)
+      : order.points + rushBonus;
+  const ptsWord = displayPoints === 1 ? 'pt' : 'pts';
+  const topLeft =
+    variant === 'private'
+      ? 'Private'
+      : variant === 'big'
+      ? slotLabel ? `Slot ${slotLabel} · Big` : 'Big order'
+      : slotLabel ? `Slot ${slotLabel} · Small` : 'Small order';
+
+  const needsParts = ALL_MATERIALS.filter((mat) => (order.needs[mat] ?? 0) > 0).map(
+    (mat) => `${order.needs[mat]} ${MATERIAL_META[mat].name.toLowerCase()}`
+  );
+  const missingCount = stock
+    ? ALL_MATERIALS.filter((mat) => (order.needs[mat] ?? 0) > (stock[mat] ?? 0)).length
+    : 0;
+  const ruleText = needsParts.join(' + ');
+
+  const card = (
+    <GameCard
+      topLeft={topLeft}
+      markKind="order"
+      markFilled={variant === 'big'}
+      art={variant === 'big' ? 'order_big' : 'order'}
+      accentColor={variant === 'big' ? '#2563EB' : variant === 'private' ? '#7E62A8' : '#2E7D9B'}
+      name={order.name}
+      rule={ruleText}
+      footerLeft={`$${order.pays}`}
+      footerRight={`${displayPoints} ${ptsWord}`}
+      picked={picked}
+      disabled={disabled && !picked}
+      onClick={onClick}
+      title={
+        missingCount > 0
+          ? `Needs ${ruleText} (missing ${missingCount} item${missingCount > 1 ? 's' : ''})`
+          : `Needs ${ruleText}`
+      }
+    />
+  );
+
+  if (!onClick && !actionLabel) {
+    return card;
+  }
+
+  return (
+    <CardWithControls
+      card={card}
+      controls={
+        onClick ? (
+          <button
+            type="button"
+            className={`scf-btn scf-btn-sm w-full ${picked ? 'scf-btn-active' : canFill ? 'scf-btn-primary' : ''}`}
+            disabled={disabled && !picked}
+            onClick={onClick}
+          >
+            {actionLabel ?? (picked ? 'Picked · Undo' : canFill ? 'Pick order' : 'Need goods')}
+          </button>
+        ) : actionLabel ? (
+          <span className="text-[12.5px] font-semibold text-[var(--muted)]">{actionLabel}</span>
+        ) : null
+      }
+    />
+  );
 }

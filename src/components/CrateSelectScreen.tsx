@@ -13,7 +13,7 @@ import {
   type CrateChoice,
   type RawMaterial,
 } from '@/engine';
-import { OrderTicket } from './BoardTickets';
+import { OrderGameCard } from './BoardTickets';
 import { EventGantt } from './EventGantt';
 import { CardWithControls, GameCard } from './GameCard';
 import { SoundToggleButton } from './SoundToggleButton';
@@ -252,12 +252,12 @@ export function CrateSelectScreen({
         <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
           Public orders
         </h2>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="flex flex-wrap gap-5 items-start">
           {view.room.publicOrders.map((slot) => {
             if (slot.cardId === null) return null;
             const o = ORDER_BY_ID[slot.cardId];
             return (
-              <OrderTicket
+              <OrderGameCard
                 key={slot.slot}
                 order={o}
                 variant={o.pile === 'big' ? 'big' : 'small'}

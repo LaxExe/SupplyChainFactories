@@ -23,7 +23,8 @@ import {
   type RunSetting,
 } from '@/engine';
 import { getMachineArt } from '@/lib/formatters';
-import { MaterialChip, OrderTicket } from './BoardTickets';
+import { MaterialChip, OrderGameCard } from './BoardTickets';
+import { CardArt } from './CardArt';
 import { CornerMark } from './CornerMark';
 import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
 
@@ -135,16 +136,16 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
               Private client: choose 1 private order
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="flex flex-wrap gap-5 items-start">
             {me.privateOrderCandidates.map((oid) => {
               const o = ORDER_BY_ID[oid];
               return (
-                <OrderTicket
+                <OrderGameCard
                   key={oid}
                   order={o}
                   variant="private"
                   stock={me.stock}
-                  actionLabel="Keep this order →"
+                  actionLabel="Keep this order"
                   onClick={() => onAction({ type: 'choosePrivateOrder', cardId: oid })}
                 />
               );
@@ -153,47 +154,54 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
         </div>
       )}
 
-      {/* Top natural command strip: Private Order + Mines & Upgrades */}
+      {/* Top command strip: Private Order 3D Card + 3D Daily Mines & Upgrades */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="scf-zone scf-zone-order lg:col-span-6 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
+        <section className="scf-zone scf-zone-order lg:col-span-4 flex flex-col gap-3 items-start">
+          <div className="w-full flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold" style={{ color: 'var(--ord-accent)' }}>
               Private order
             </h2>
             <span className="scf-badge scf-badge-order">−1 pt</span>
           </div>
           {privateOrder ? (
-            <OrderTicket
-              order={privateOrder}
-              variant="private"
-              stock={me.stock}
-              picked={privatePicked}
-              canFill={canFillPrivate}
-              disabled={me.finalized || (!canFillPrivate && !privatePicked)}
-              actionLabel={
-                privatePicked
-                  ? 'Picked · tap to undo'
-                  : canFillPrivate
-                  ? 'Fill tonight →'
-                  : 'Need goods'
-              }
-              onClick={() =>
-                onAction({
-                  type: 'pickOrder',
-                  pick: privatePicked ? null : { kind: 'private' },
-                })
-              }
-            />
+            <div className="w-full flex justify-center sm:justify-start">
+              <OrderGameCard
+                order={privateOrder}
+                variant="private"
+                stock={me.stock}
+                picked={privatePicked}
+                canFill={canFillPrivate}
+                disabled={me.finalized || (!canFillPrivate && !privatePicked)}
+                actionLabel={
+                  privatePicked
+                    ? 'Picked · Undo'
+                    : canFillPrivate
+                    ? 'Fill tonight'
+                    : 'Need goods'
+                }
+                onClick={() =>
+                  onAction({
+                    type: 'pickOrder',
+                    pick: privatePicked ? null : { kind: 'private' },
+                  })
+                }
+              />
+            </div>
           ) : (
             <div className="text-[14px] text-[var(--muted)]">No private order assigned.</div>
           )}
         </section>
 
-        <section className="scf-zone scf-zone-upgrade flex flex-col gap-3 lg:col-span-6">
+        <section className="scf-zone scf-zone-upgrade flex flex-col gap-3.5 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
-              Daily mines &amp; upgrades
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
+                Daily mines &amp; upgrades
+              </h2>
+              <span className="scf-badge scf-badge-upgrade font-display">
+                {RAW_MATERIALS.reduce((sum, r) => sum + me.effectiveMines[r], 0)}/day total
+              </span>
+            </div>
             {me.lastDayReport && (
               <button
                 type="button"
@@ -205,16 +213,91 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          {/* 3D Physical Mine Plaques showing ore art, rate, and mine/card breakdown */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {RAW_MATERIALS.map((raw) => {
+              const meta = MATERIAL_META[raw];
               const base = me.mines[raw];
               const eff = me.effectiveMines[raw];
+              const hasCompanyMine = company?.mines.includes(raw) ?? false;
+              const hasCrateMine =
+                me.crateChoice?.type === 'extra_mine' && me.crateChoice.rawMaterial === raw;
+              const companyBase = hasCompanyMine ? GAME_CONSTANTS.STARTING_MINE_OUTPUT : 0;
+              const crateBase = hasCrateMine ? 1 : 0;
+              const extraFromCards = Math.max(0, base - companyBase - crateBase);
+              // Estimate mine cards contributed (company mine = 1, crate = 1, bought cards are +1 or +2)
+              const estBoughtCards = extraFromCards > 0 ? Math.ceil(extraFromCards / 2) : 0;
+              const totalSources = (hasCompanyMine ? 1 : 0) + (hasCrateMine ? 1 : 0) + estBoughtCards;
+
+              const sourceParts: string[] = [];
+              if (hasCompanyMine) sourceParts.push('Company (+3)');
+              if (hasCrateMine) sourceParts.push('Crate (+1)');
+              if (extraFromCards > 0) {
+                sourceParts.push(
+                  `${estBoughtCards} mine card${estBoughtCards > 1 ? 's' : ''} (+${extraFromCards})`
+                );
+              }
+
               return (
-                <MaterialChip
+                <div
                   key={raw}
-                  materialId={raw}
-                  label={`${MATERIAL_META[raw].name} +${eff}/day${eff !== base ? ` (${base})` : ''}`}
-                />
+                  className={`scf-3d-tile px-3 py-2.5 flex items-center gap-3 ${
+                    eff === 0 ? 'opacity-65' : ''
+                  }`}
+                  style={{ '--tile-accent': meta.color } as React.CSSProperties}
+                >
+                  <div
+                    className="w-12 h-11 rounded-lg border flex items-center justify-center shrink-0"
+                    style={{
+                      borderColor: `color-mix(in srgb, ${meta.color} 55%, var(--ink))`,
+                      background: `radial-gradient(ellipse at 50% 25%, rgba(255,255,255,0.5), color-mix(in srgb, ${meta.color} 18%, var(--table)))`,
+                    }}
+                  >
+                    <CardArt kind={raw} width={44} height={34} />
+                  </div>
+
+                  <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display font-bold text-[15px] truncate">
+                        {meta.name}
+                      </span>
+                      <span
+                        className="font-display font-bold text-[14px] rounded-full px-2 py-0.5 shrink-0"
+                        style={{
+                          background: eff > 0 ? meta.color : 'var(--subtle-bg)',
+                          color: eff > 0 ? '#FFFDF7' : 'var(--muted)',
+                        }}
+                      >
+                        +{eff}/day
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[var(--muted)]">
+                      <span className="truncate">
+                        {sourceParts.length > 0 ? sourceParts.join(' · ') : 'No mines'}
+                        {eff !== base ? ` (event: ${eff})` : ''}
+                      </span>
+                      {totalSources > 0 && (
+                        <span
+                          className="inline-flex items-center gap-1 font-semibold shrink-0"
+                          style={{ color: 'var(--ink)' }}
+                          title={`${totalSources} mine source${totalSources > 1 ? 's' : ''} active`}
+                        >
+                          {Array.from({ length: Math.min(5, totalSources) }).map((_, i) => (
+                            <span
+                              key={i}
+                              className="inline-block w-2.5 h-3.5 rounded-[2px] border border-[var(--ink)]"
+                              style={{ background: meta.color }}
+                            />
+                          ))}
+                          <span>
+                            {totalSources} {totalSources === 1 ? 'mine' : 'mines'}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -536,35 +619,35 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
                 return (
                   <div
                     key={mat}
-                    className="rounded-xl border-[1.5px] px-3.5 py-3 flex flex-col gap-2"
-                    style={{
-                      background: style.bg,
-                      borderColor: style.border,
-                    }}
+                    className="scf-3d-tile px-3.5 py-3 flex flex-col gap-2"
+                    style={{ '--tile-accent': meta.color } as React.CSSProperties}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <CornerMark kind="material" materialId={mat} size={16} />
+                        <CornerMark kind="material" materialId={mat} size={17} />
                         <span className="font-display font-bold text-[15px] truncate">
                           {meta.name}
                         </span>
                       </div>
                       <span
-                        className="font-display text-xl font-bold leading-none shrink-0"
-                        style={{ color: style.accent }}
+                        className="font-display text-lg font-bold leading-none rounded-full px-2.5 py-1 shrink-0"
+                        style={{
+                          background: meta.color,
+                          color: '#FFFDF7',
+                        }}
                       >
                         ×{qty}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px]">
-                      <span style={{ color: style.accent }} className="font-semibold">
+                      <span className="font-semibold text-[var(--muted)]">
                         {style.label} · ${style.value}
                       </span>
                       <div className="flex flex-wrap items-center gap-1">
                         {reserved > 0 && (
                           <span
-                            className="rounded-full px-2 py-px font-semibold"
+                            className="rounded-full px-2 py-px font-semibold border border-[var(--rule)]"
                             style={{ background: 'var(--card)', color: 'var(--ink)' }}
                           >
                             {reserved} reserved
@@ -574,8 +657,8 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
                           <span
                             className="rounded-full px-2 py-px font-semibold"
                             style={{
-                              background: style.pill,
-                              color: style.accent,
+                              background: `color-mix(in srgb, ${meta.color} 20%, var(--card))`,
+                              color: 'var(--ink)',
                             }}
                           >
                             {delta > 0 ? `+${delta}` : delta} tomorrow
@@ -620,17 +703,14 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
                 return (
                   <div
                     key={mat}
-                    className="rounded-xl border-[1.5px] px-3 py-2 flex items-center gap-2.5"
-                    style={{
-                      background: 'var(--card)',
-                      borderColor: style.border,
-                    }}
+                    className="scf-3d-tile px-3 py-2 flex items-center gap-2.5"
+                    style={{ '--tile-accent': meta.color } as React.CSSProperties}
                   >
                     <CornerMark kind="material" materialId={mat} size={15} />
                     <span className="font-display font-bold text-[14px]">{meta.name}</span>
                     <span
                       className="rounded-full px-2 py-0.5 text-[12px] font-bold font-display"
-                      style={{ background: style.pill, color: style.accent }}
+                      style={{ background: meta.color, color: '#FFFDF7' }}
                     >
                       +{delta}
                     </span>

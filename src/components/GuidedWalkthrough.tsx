@@ -15,7 +15,7 @@ import {
   UPGRADE_DEFS,
   describeMachineRecipe,
 } from '@/engine';
-import { MaterialChip, OrderTicket } from './BoardTickets';
+import { MaterialChip, OrderGameCard } from './BoardTickets';
 import { CardWithControls, GameCard } from './GameCard';
 import { playSwitchToggle, playTabSwitch } from '@/lib/soundEffects';
 
@@ -436,14 +436,14 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex flex-col gap-2">
+            <div className="lg:col-span-6 flex flex-col items-center gap-2">
               <span
                 className="text-[12px] font-semibold uppercase tracking-wide"
                 style={{ color: 'var(--ord-accent)' }}
               >
                 Example big public order
               </span>
-              <OrderTicket order={drawbridge} variant="big" slotLabel="C" />
+              <OrderGameCard order={drawbridge} variant="big" slotLabel="C" />
             </div>
           </div>
         )}
