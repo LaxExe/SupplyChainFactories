@@ -59,10 +59,10 @@ export function localLeaveGame(roomId: string, uid: string): void {
     const res = applyGameAction(current, uid, { type: 'leaveGame' });
     if (!res.ok) return;
   }
-  const stillActive = current.playerIds.filter(
-    (id) => current.players[id] && !current.players[id].removed
+  const stillActiveHumans = current.playerIds.filter(
+    (id) => current.players[id] && !current.players[id].removed && !current.players[id].isBot
   );
-  if (hostLeavingLobby || stillActive.length === 0) {
+  if (hostLeavingLobby || stillActiveHumans.length === 0) {
     localDeleteRoom(roomId, current.roomCode);
   } else {
     writeRoom(current);
@@ -90,7 +90,8 @@ export function localPurgeStaleRooms(): void {
 
 export function localCreateRoom(
   uid: string,
-  displayName: string
+  displayName: string,
+  initialBots = 0
 ): { ok: true; roomId: string; roomCode: string; view: ClientGameView } | { ok: false; error: string } {
   const trimmed = displayName.trim().slice(0, 24);
   if (!trimmed) return { ok: false, error: 'Please enter your name.' };
@@ -105,6 +106,9 @@ export function localCreateRoom(
 
   const roomId = `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   const state = createRoomState(roomId, roomCode, uid, trimmed, Date.now() | 0);
+  for (let i = 0; i < Math.min(3, Math.max(0, initialBots)); i++) {
+    applyGameAction(state, uid, { type: 'addBot' });
+  }
   writeRoom(state);
 
   return {

@@ -192,15 +192,15 @@ export function useGameRoom() {
   }, [theme, roomId, playerId, mode]);
 
   const createRoom = useCallback(
-    async (displayName: string) => {
+    async (displayName: string, initialBots = 0) => {
       if (!playerId) return false;
       setBusy(true);
       setError(null);
       try {
         const res =
           mode === 'firebase' && getFirebaseClient()
-            ? await firestoreCreateRoom(getFirebaseClient()!.db, playerId, displayName)
-            : localCreateRoom(playerId, displayName);
+            ? await firestoreCreateRoom(getFirebaseClient()!.db, playerId, displayName, initialBots)
+            : localCreateRoom(playerId, displayName, initialBots);
         if (!res.ok) {
           setError(res.error);
           return false;

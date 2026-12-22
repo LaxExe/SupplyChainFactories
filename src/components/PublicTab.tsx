@@ -67,6 +67,11 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
                       {p.displayName}
                       {uid === me.uid ? ' (you)' : ''}
                     </span>
+                    {p.isBot && (
+                      <span className="rounded-full px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide border border-[var(--ord-border)] text-[var(--ord-accent)] bg-[var(--ord-pill)] shrink-0">
+                        AI
+                      </span>
+                    )}
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${

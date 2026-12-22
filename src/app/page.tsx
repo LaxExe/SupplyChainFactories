@@ -76,6 +76,12 @@ export default function HomePage() {
             onToggleTheme={toggleTheme}
             onCreateRoom={createRoom}
             onJoinRoom={joinRoom}
+            onAddBot={async () => {
+              await sendAction({ type: 'addBot' });
+            }}
+            onRemoveBot={async (targetUid) => {
+              await sendAction({ type: 'removeBot', targetUid });
+            }}
             onStartGame={async () => {
               await sendAction({ type: 'startGame' });
             }}

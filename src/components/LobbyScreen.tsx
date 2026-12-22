@@ -14,8 +14,10 @@ interface LobbyScreenProps {
   error: string | null;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onCreateRoom: (displayName: string) => Promise<boolean>;
+  onCreateRoom: (displayName: string, initialBots?: number) => Promise<boolean>;
   onJoinRoom: (roomCode: string, displayName: string) => Promise<boolean>;
+  onAddBot: () => Promise<void>;
+  onRemoveBot: (targetUid: string) => Promise<void>;
   onStartGame: () => Promise<void>;
   onLeaveRoom: () => void;
 }
@@ -37,6 +39,8 @@ export function LobbyScreen({
   onToggleTheme,
   onCreateRoom,
   onJoinRoom,
+  onAddBot,
+  onRemoveBot,
   onStartGame,
   onLeaveRoom,
 }: LobbyScreenProps) {
@@ -187,14 +191,25 @@ export function LobbyScreen({
               </label>
 
               <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end justify-between">
-                <button
-                  type="button"
-                  className="scf-btn scf-btn-primary py-2.5 px-6"
-                  disabled={busy || !name.trim()}
-                  onClick={() => onCreateRoom(name.trim())}
-                >
-                  Host a new game
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="scf-btn scf-btn-primary py-2.5 px-5"
+                    disabled={busy || !name.trim()}
+                    onClick={() => onCreateRoom(name.trim(), 0)}
+                  >
+                    Host a new game
+                  </button>
+                  <button
+                    type="button"
+                    className="scf-btn py-2.5 px-4"
+                    disabled={busy || !name.trim()}
+                    onClick={() => onCreateRoom(name.trim(), 2)}
+                    title="Create a room pre-filled with 2 Medium AI opponents"
+                  >
+                    Solo vs 2 Bots
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-2">
                   <input
@@ -255,6 +270,8 @@ export function LobbyScreen({
                     );
                   }
                   const isHost = uid === view.room.hostUid;
+                  const isBot = Boolean(player.isBot);
+                  const canRemoveBot = isBot && view.me.uid === view.room.hostUid;
                   return (
                     <div
                       key={uid}
@@ -264,9 +281,31 @@ export function LobbyScreen({
                         {player.displayName}
                         {uid === view.me.uid ? ' (you)' : ''}
                       </span>
-                      <span className={`scf-badge ${isHost ? 'scf-badge-solid' : 'scf-badge-upgrade'}`}>
-                        {isHost ? 'Host' : 'Ready'}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`scf-badge ${
+                            isHost
+                              ? 'scf-badge-solid'
+                              : isBot
+                              ? 'scf-badge-order'
+                              : 'scf-badge-upgrade'
+                          }`}
+                        >
+                          {isHost ? 'Host' : isBot ? 'Medium AI' : 'Ready'}
+                        </span>
+                        {canRemoveBot && (
+                          <button
+                            type="button"
+                            className="w-6 h-6 rounded-full border border-[var(--rule)] flex items-center justify-center text-[13px] font-bold cursor-pointer hover:bg-[var(--card)]"
+                            disabled={busy}
+                            onClick={() => onRemoveBot(uid)}
+                            aria-label={`Remove ${player.displayName}`}
+                            title="Remove bot"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -288,14 +327,26 @@ export function LobbyScreen({
                 </p>
 
                 {view.me.uid === view.room.hostUid && (
-                  <button
-                    type="button"
-                    className="scf-btn scf-btn-primary py-2.5 px-6"
-                    disabled={busy || view.room.playerIds.length < 3}
-                    onClick={onStartGame}
-                  >
-                    Start game
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {view.room.playerIds.length < 4 && (
+                      <button
+                        type="button"
+                        className="scf-btn py-2 px-4"
+                        disabled={busy}
+                        onClick={onAddBot}
+                      >
+                        + Add Bot
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="scf-btn scf-btn-primary py-2.5 px-6"
+                      disabled={busy || view.room.playerIds.length < 3}
+                      onClick={onStartGame}
+                    >
+                      Start game
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

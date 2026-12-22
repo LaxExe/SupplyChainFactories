@@ -105,10 +105,10 @@ export async function firestoreLeaveGame(
       const res = applyGameAction(current, uid, { type: 'leaveGame' });
       if (!res.ok) return;
     }
-    const stillActive = current.playerIds.filter(
-      (id) => current.players[id] && !current.players[id].removed
+    const stillActiveHumans = current.playerIds.filter(
+      (id) => current.players[id] && !current.players[id].removed && !current.players[id].isBot
     );
-    if (hostLeavingLobby || stillActive.length === 0) {
+    if (hostLeavingLobby || stillActiveHumans.length === 0) {
       shouldDelete = true;
       deleteCode = current.roomCode;
       tx.delete(roomRef);
@@ -160,7 +160,8 @@ export async function firestorePurgeStaleData(db: Firestore): Promise<void> {
 export async function firestoreCreateRoom(
   db: Firestore,
   uid: string,
-  displayName: string
+  displayName: string,
+  initialBots = 0
 ): Promise<{ ok: true; roomId: string; roomCode: string; view: ClientGameView } | { ok: false; error: string }> {
   const trimmed = displayName.trim().slice(0, 24);
   if (!trimmed) return { ok: false, error: 'Please enter your name.' };
@@ -178,6 +179,9 @@ export async function firestoreCreateRoom(
   const roomId = generateRoomId();
   const seed = generateSeed();
   const state = createRoomState(roomId, roomCode, uid, trimmed, seed);
+  for (let i = 0; i < Math.min(3, Math.max(0, initialBots)); i++) {
+    applyGameAction(state, uid, { type: 'addBot' });
+  }
   const envelope = toEnvelope(state);
 
   await setDoc(doc(db, 'rooms', roomId), envelope);
