@@ -2,14 +2,14 @@
 
 import React, { useState } from 'react';
 import {
-  ADVANCED_MATERIALS,
+  ALL_MATERIALS,
   BASIC_MACHINE_IDS,
   COMPANIES,
+  GAME_CONSTANTS,
   MACHINE_BY_ID,
   MACHINE_TYPE_LABELS,
   MATERIAL_META,
   ORDER_BY_ID,
-  PRODUCT_MATERIALS,
   RAW_MATERIALS,
   UPGRADE_DEFS,
   describeMachineRecipe,
@@ -19,10 +19,12 @@ import {
   type GameAction,
   type MachineUpgradeType,
   type MaterialId,
+  type MaterialTier,
   type RunSetting,
 } from '@/engine';
 import { getMachineArt } from '@/lib/formatters';
 import { MaterialChip, OrderTicket } from './BoardTickets';
+import { CornerMark } from './CornerMark';
 import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
 
 interface FactoryTabProps {
@@ -46,52 +48,44 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
   const canFillPrivate = privateOrder ? hasEnoughGoods(me.stock, privateOrder.needs) : false;
   const privatePicked = me.tonightOrderPick?.kind === 'private';
 
-  const renderStockGroup = (
-    title: string,
-    materials: MaterialId[],
-    zoneClass: string,
-    accentVar: string,
-    badgeClass: string,
-    unitValue: number
-  ) => (
-    <div className={`scf-zone ${zoneClass} flex flex-col gap-3.5 h-full`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-lg font-bold" style={{ color: accentVar }}>
-          {title}
-        </h3>
-        <span className={`scf-badge ${badgeClass} font-display`}>${unitValue}</span>
-      </div>
-      <div className="flex flex-wrap gap-4">
-        {materials.map((mat) => {
-          const meta = MATERIAL_META[mat];
-          const qty = me.stock[mat];
-          const delta = me.tomorrowStockDelta[mat];
-          const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
-          const tierLabel =
-            meta.tier === 'raw' ? 'Raw' : meta.tier === 'product' ? 'Product' : 'Advanced';
-          const art =
-            meta.tier === 'raw'
-              ? 'material_raw'
-              : meta.tier === 'product'
-              ? 'material_product'
-              : 'material_advanced';
-          const reserved = me.reservedGoods[mat];
-          return (
-            <GameCard
-              key={mat}
-              topLeft={tierLabel}
-              markKind="material"
-              materialId={mat}
-              art={art}
-              name={meta.name}
-              rule={`Tomorrow ${deltaStr}${reserved > 0 ? ` · ${reserved} reserved` : ''}`}
-              footerLeft="In stock"
-              footerRight={`×${qty}`}
-            />
-          );
-        })}
-      </div>
-    </div>
+  const getTierStyle = (tier: MaterialTier) => {
+    if (tier === 'raw') {
+      return {
+        bg: 'var(--raw-bg)',
+        border: 'var(--raw-border)',
+        accent: 'var(--raw-accent)',
+        pill: 'var(--raw-pill)',
+        label: 'Raw',
+        value: GAME_CONSTANTS.MATERIAL_VALUES.raw,
+      };
+    }
+    if (tier === 'product') {
+      return {
+        bg: 'var(--prd-bg)',
+        border: 'var(--prd-border)',
+        accent: 'var(--prd-accent)',
+        pill: 'var(--prd-pill)',
+        label: 'Product',
+        value: GAME_CONSTANTS.MATERIAL_VALUES.product,
+      };
+    }
+    return {
+      bg: 'var(--adv-bg)',
+      border: 'var(--adv-border)',
+      accent: 'var(--adv-accent)',
+      pill: 'var(--adv-pill)',
+      label: 'Advanced',
+      value: GAME_CONSTANTS.MATERIAL_VALUES.advanced,
+    };
+  };
+
+  const inStockMaterials = ALL_MATERIALS.filter((m) => me.stock[m] > 0);
+  const totalInStockUnits = inStockMaterials.reduce((sum, m) => sum + me.stock[m], 0);
+  const incomingTomorrow = ALL_MATERIALS.filter((m) => me.tomorrowStockDelta[m] > 0);
+  const totalIncomingUnits = incomingTomorrow.reduce((sum, m) => sum + me.tomorrowStockDelta[m], 0);
+  const outgoingTomorrow = ALL_MATERIALS.filter((m) => me.tomorrowStockDelta[m] < 0);
+  const missingMaterials = ALL_MATERIALS.filter(
+    (m) => me.stock[m] === 0 && me.tomorrowStockDelta[m] <= 0
   );
 
   return (
@@ -509,42 +503,192 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
         </section>
       )}
 
-      {/* Stock — color-coded tier zones */}
+      {/* Stock — scannable 3-band organization: In stock / Coming tomorrow / Don't have */}
       <section className="flex flex-col gap-4">
         <h2 className="font-display text-xl font-bold">Stock</h2>
 
-        <div className="flex flex-col gap-5">
-          {renderStockGroup(
-            'Raw ores',
-            RAW_MATERIALS,
-            'scf-zone-raw',
-            'var(--raw-accent)',
-            'scf-badge-raw',
-            10
-          )}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            <div className="xl:col-span-8">
-              {renderStockGroup(
-                'Products',
-                PRODUCT_MATERIALS,
-                'scf-zone-product',
-                'var(--prd-accent)',
-                'scf-badge-product',
-                40
-              )}
-            </div>
-            <div className="xl:col-span-4">
-              {renderStockGroup(
-                'Advanced goods',
-                ADVANCED_MATERIALS,
-                'scf-zone-advanced',
-                'var(--adv-accent)',
-                'scf-badge-advanced',
-                80
-              )}
-            </div>
+        {/* Band 1: In stock right now */}
+        <div
+          className="scf-zone flex flex-col gap-3"
+          style={{
+            background: 'color-mix(in srgb, var(--card) 86%, transparent)',
+            borderColor: 'var(--rule)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-lg font-bold">In stock</h3>
+            <span className="scf-badge font-display">
+              {totalInStockUnits} unit{totalInStockUnits === 1 ? '' : 's'}
+            </span>
           </div>
+
+          {inStockMaterials.length === 0 ? (
+            <p className="text-[14px] text-[var(--muted)]">No stock on hand.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {inStockMaterials.map((mat) => {
+                const meta = MATERIAL_META[mat];
+                const style = getTierStyle(meta.tier);
+                const qty = me.stock[mat];
+                const delta = me.tomorrowStockDelta[mat];
+                const reserved = me.reservedGoods[mat];
+
+                return (
+                  <div
+                    key={mat}
+                    className="rounded-xl border-[1.5px] px-3.5 py-3 flex flex-col gap-2"
+                    style={{
+                      background: style.bg,
+                      borderColor: style.border,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CornerMark kind="material" materialId={mat} size={16} />
+                        <span className="font-display font-bold text-[15px] truncate">
+                          {meta.name}
+                        </span>
+                      </div>
+                      <span
+                        className="font-display text-xl font-bold leading-none shrink-0"
+                        style={{ color: style.accent }}
+                      >
+                        ×{qty}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px]">
+                      <span style={{ color: style.accent }} className="font-semibold">
+                        {style.label} · ${style.value}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {reserved > 0 && (
+                          <span
+                            className="rounded-full px-2 py-px font-semibold"
+                            style={{ background: 'var(--card)', color: 'var(--ink)' }}
+                          >
+                            {reserved} reserved
+                          </span>
+                        )}
+                        {delta !== 0 && (
+                          <span
+                            className="rounded-full px-2 py-px font-semibold"
+                            style={{
+                              background: style.pill,
+                              color: style.accent,
+                            }}
+                          >
+                            {delta > 0 ? `+${delta}` : delta} tomorrow
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+
+        {/* Band 2: Coming tomorrow */}
+        <div
+          className="scf-zone flex flex-col gap-3"
+          style={{
+            background: 'color-mix(in srgb, var(--upg-bg) 55%, var(--card))',
+            borderColor: 'var(--upg-border)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
+              Coming tomorrow
+            </h3>
+            <span className="scf-badge scf-badge-upgrade font-display">
+              +{totalIncomingUnits} incoming
+            </span>
+          </div>
+
+          {incomingTomorrow.length === 0 ? (
+            <p className="text-[14px] text-[var(--muted)]">Nothing arriving tomorrow.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2.5">
+              {incomingTomorrow.map((mat) => {
+                const meta = MATERIAL_META[mat];
+                const style = getTierStyle(meta.tier);
+                const qty = me.stock[mat];
+                const delta = me.tomorrowStockDelta[mat];
+
+                return (
+                  <div
+                    key={mat}
+                    className="rounded-xl border-[1.5px] px-3 py-2 flex items-center gap-2.5"
+                    style={{
+                      background: 'var(--card)',
+                      borderColor: style.border,
+                    }}
+                  >
+                    <CornerMark kind="material" materialId={mat} size={15} />
+                    <span className="font-display font-bold text-[14px]">{meta.name}</span>
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[12px] font-bold font-display"
+                      style={{ background: style.pill, color: style.accent }}
+                    >
+                      +{delta}
+                    </span>
+                    <span className="text-[12.5px] text-[var(--muted)] font-medium">
+                      {qty === 0 ? 'New' : `×${qty} → ×${qty + delta}`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {outgoingTomorrow.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[12.5px] text-[var(--muted)]">
+              <span className="font-medium">Used / shipped tomorrow:</span>
+              {outgoingTomorrow.map((mat) => (
+                <MaterialChip
+                  key={mat}
+                  materialId={mat}
+                  label={`${me.tomorrowStockDelta[mat]} ${MATERIAL_META[mat].name.toLowerCase()}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Band 3: Don't have */}
+        {missingMaterials.length > 0 && (
+          <div
+            className="rounded-xl border-[1.5px] border-dashed px-4 py-3 flex flex-wrap items-center gap-2.5"
+            style={{
+              background: 'color-mix(in srgb, var(--subtle-bg) 70%, transparent)',
+              borderColor: 'var(--rule)',
+            }}
+          >
+            <span className="font-display font-bold text-[14px] text-[var(--muted)] mr-1">
+              Don&apos;t have ({missingMaterials.length})
+            </span>
+            {missingMaterials.map((mat) => {
+              const meta = MATERIAL_META[mat];
+              const style = getTierStyle(meta.tier);
+              return (
+                <span
+                  key={mat}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-[13px] text-[var(--muted)]"
+                  style={{
+                    background: 'var(--card)',
+                    borderColor: 'var(--rule)',
+                  }}
+                >
+                  <CornerMark kind="material" materialId={mat} size={13} />
+                  <span>{meta.name}</span>
+                  <span className="text-[11.5px] opacity-75">${style.value}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
