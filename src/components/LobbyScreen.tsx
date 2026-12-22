@@ -20,7 +20,7 @@ interface LobbyScreenProps {
 
 const JUMP_LINKS = [
   { id: 'lobby-top', label: 'Host / Join' },
-  { id: 'how-to-play', label: 'Rules' },
+  { id: 'how-to-play', label: 'Walkthrough' },
   { id: 'htp-machines', label: 'Machines' },
   { id: 'htp-orders', label: 'Orders' },
   { id: 'htp-deals', label: 'Deals' },
@@ -305,7 +305,7 @@ export function LobbyScreen({
           <div className="flex-1 border-t border-dashed border-[var(--rule)]" />
         </div>
 
-        <HowToPlayGuide />
+        <HowToPlayGuide onScrollToPlay={() => scrollToSection('lobby-top')} />
       </div>
 
       {/* Cool floating bottom strip */}

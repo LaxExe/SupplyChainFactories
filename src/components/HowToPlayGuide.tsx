@@ -17,8 +17,9 @@ import {
 } from '@/engine';
 import { MaterialChip, OrderTicket } from './BoardTickets';
 import { GameCard } from './GameCard';
+import { GuidedWalkthrough } from './GuidedWalkthrough';
 
-export function HowToPlayGuide() {
+export function HowToPlayGuide({ onScrollToPlay }: { onScrollToPlay?: () => void } = {}) {
   const steelworks = COMPANIES.steelworks;
   const furnace = MACHINE_BY_ID[1];
   const copperMine = MACHINE_BY_ID[39];
@@ -45,6 +46,16 @@ export function HowToPlayGuide() {
         <p className="text-[13px] text-[var(--muted)]">
           3–4 players · 15 rounds · simultaneous turns
         </p>
+      </div>
+
+      {/* Interactive 8-slide guided walkthrough */}
+      <GuidedWalkthrough onScrollToPlay={onScrollToPlay} />
+
+      <div className="flex items-center gap-3 pt-2">
+        <h3 className="font-display text-lg font-bold tracking-tight whitespace-nowrap">
+          Full rules reference
+        </h3>
+        <div className="flex-1 border-t border-dashed border-[var(--rule)]" aria-hidden="true" />
       </div>
 
       {/* 1. Goal & Materials */}
