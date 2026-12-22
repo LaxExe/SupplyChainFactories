@@ -296,7 +296,7 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
                     topLeft="Raw"
                     markKind="material"
                     materialId={raw}
-                    art="material_raw"
+                    art={raw}
                     name={meta.name}
                     rule={`In stock: ×${me.stock[raw]}`}
                     footerLeft="Each"

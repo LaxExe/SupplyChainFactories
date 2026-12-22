@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef } from 'react';
-import type { MaterialId } from '@/engine';
+import { MATERIAL_META, type MaterialId } from '@/engine';
 import { playCardPick } from '@/lib/soundEffects';
 import { CardArt, type ArtKind } from './CardArt';
 import { CornerMark, type DeckMarkKind } from './CornerMark';
@@ -20,11 +20,62 @@ export interface GameCardProps {
   disabled?: boolean;
   onClick?: () => void;
   title?: string;
+  accentColor?: string;
+}
+
+function getCardAccent(art: ArtKind, markKind: DeckMarkKind, materialId?: MaterialId): string {
+  if (materialId) return MATERIAL_META[materialId].color;
+  switch (art) {
+    case 'iron_ore':
+      return '#64748B';
+    case 'coal':
+      return '#3F3F46';
+    case 'bauxite':
+      return '#C25934';
+    case 'copper_ore':
+      return '#C86428';
+    case 'furnace':
+      return '#C85A32';
+    case 'smelter':
+      return '#5E7C99';
+    case 'foundry':
+      return '#C48A2C';
+    case 'motor':
+      return '#3F72AF';
+    case 'cable':
+      return '#D26932';
+    case 'alloy':
+      return '#7E57C2';
+    case 'mine':
+    case 'event_mine':
+      return '#9B6B43';
+    case 'overdrive':
+      return '#D98A1A';
+    case 'upgrade_machine':
+    case 'upgrade_factory':
+      return '#3D8B63';
+    case 'deed':
+      return '#B9382C';
+    case 'order':
+      return '#387699';
+    case 'order_big':
+      return '#2C5978';
+    case 'crate':
+      return '#B57B3F';
+    case 'loan':
+      return '#C68B22';
+    default:
+      if (markKind === 'contract') return '#7E62A8';
+      if (markKind === 'order') return '#387699';
+      if (markKind === 'upgrade') return '#3D8B63';
+      if (markKind === 'deed') return '#B9382C';
+      return '#7A7468';
+  }
 }
 
 /**
- * Exact 150 x 270 px physical tabletop card with 3D tilt, specular lighting sheen,
- * and 3D isometric object art. Controls MUST be placed underneath using CardWithControls.
+ * Compact 150 x 228 px physical tabletop card with 3D tilt, specular glare,
+ * per-card color-tinted diorama art box, and 3D isometric object art.
  */
 export function GameCard({
   topLeft,
@@ -40,13 +91,19 @@ export function GameCard({
   disabled = false,
   onClick,
   title,
+  accentColor,
 }: GameCardProps) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const resolvedAccent = accentColor ?? getCardAccent(art, markKind, materialId);
 
   const classes = ['scf-card'];
   if (onClick && !disabled) classes.push('scf-card-interactive');
   if (picked) classes.push('scf-card-picked');
   if (disabled) classes.push('scf-card-disabled');
+
+  const cardStyle = {
+    '--card-accent': resolvedAccent,
+  } as React.CSSProperties;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (disabled) return;
@@ -74,6 +131,7 @@ export function GameCard({
 
   const content = (
     <>
+      <span className="scf-card-accent-strip" aria-hidden="true" />
       <span className="scf-card-glare" aria-hidden="true" />
       <div className="scf-card-top">
         <span className="truncate">{topLeft}</span>
@@ -99,6 +157,7 @@ export function GameCard({
           ref={cardRef as React.RefObject<HTMLButtonElement>}
           type="button"
           className={classes.join(' ')}
+          style={cardStyle}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onClick={
@@ -124,6 +183,7 @@ export function GameCard({
       <div
         ref={cardRef as React.RefObject<HTMLDivElement>}
         className={classes.join(' ')}
+        style={cardStyle}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         title={title}

@@ -140,13 +140,30 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--table);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 250, 235, 0.72), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 15% 88%, rgba(217, 155, 56, 0.08), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 85%, rgba(74, 124, 155, 0.09), transparent 60%),
+    linear-gradient(to right, var(--dot) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dot) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.4;
   min-height: 100vh;
+}
+
+[data-theme='dark'] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(243, 183, 83, 0.09), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 12% 90%, rgba(110, 192, 224, 0.08), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 88% 88%, rgba(182, 154, 224, 0.08), transparent 58%),
+    linear-gradient(to right, rgba(243, 240, 232, 0.038) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 240, 232, 0.038) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  background-attachment: fixed;
 }
 
 .font-display {
@@ -236,22 +253,24 @@ body {
   border-color: var(--adv-border);
 }
 
-/* Fixed bottom panoramic line-art backdrop */
+/* Fixed bottom panoramic 3D-layered diorama backdrop */
 .scf-scene-backdrop {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 250px;
+  height: 270px;
   pointer-events: none;
   z-index: 0;
   color: var(--ink);
-  opacity: 0.13;
+  opacity: 0.24;
   overflow: hidden;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0) 100%);
 }
 
 [data-theme='dark'] .scf-scene-backdrop {
-  opacity: 0.15;
+  opacity: 0.28;
 }
 
 /* Horizontal Dispatch Tickets (Events & Orders share this unified format) */
@@ -456,28 +475,34 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-/* 3D Perspective Stage for every GameCard (preserves exact 150 x 270 px footprint) */
+/* 3D Perspective Stage for every GameCard (compact 150 x 228 px footprint) */
 .scf-card-stage {
   width: 150px;
-  height: 270px;
+  height: 228px;
   flex: none;
   perspective: 720px;
 }
 
-/* The Card — ALWAYS exact 150 x 270 px portrait, with physical 3D cardstock slab & interactive tilt */
+/* The Card — ALWAYS exact 150 x 228 px portrait, with physical 3D cardstock slab & interactive tilt */
 .scf-card {
   --rx: 0deg;
   --ry: 0deg;
   --glare-x: 50%;
   --glare-y: 20%;
+  --card-accent: #7A7468;
   width: 150px;
   min-width: 150px;
   max-width: 150px;
-  height: 270px;
-  min-height: 270px;
-  max-height: 270px;
+  height: 228px;
+  min-height: 228px;
+  max-height: 228px;
   flex: none;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--card) 94%, #ffffff) 0%, var(--card) 68%, color-mix(in srgb, var(--table) 38%, var(--card)) 100%);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--card-accent) 7%, var(--card)) 0%,
+    var(--card) 58%,
+    color-mix(in srgb, var(--table) 38%, var(--card)) 100%
+  );
   color: var(--ink);
   border: 1.5px solid var(--ink);
   border-radius: 10px;
@@ -486,7 +511,7 @@ body {
     0 3px 0 color-mix(in srgb, var(--ink) 88%, transparent),
     2px 4px 0 var(--ink),
     0 10px 18px rgba(21, 21, 21, 0.16);
-  padding: 9px 10px;
+  padding: 9px 9px 7px 9px;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -498,8 +523,24 @@ body {
   user-select: none;
 }
 
+.scf-card-accent-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--card-accent);
+  pointer-events: none;
+  z-index: 2;
+}
+
 [data-theme='dark'] .scf-card {
-  background: linear-gradient(165deg, #2A2824 0%, var(--card) 68%, #181715 100%);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--card-accent) 14%, #2A2824) 0%,
+    var(--card) 62%,
+    #181715 100%
+  );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 3px 0 #090908,
@@ -596,9 +637,9 @@ body {
   width: 150px;
   min-width: 150px;
   max-width: 150px;
-  height: 270px;
-  min-height: 270px;
-  max-height: 270px;
+  height: 228px;
+  min-height: 228px;
+  max-height: 228px;
   flex: none;
   border: 1.5px dashed var(--rule);
   border-radius: 10px;
@@ -614,34 +655,80 @@ body {
   box-shadow: inset 0 2px 6px rgba(21, 21, 21, 0.06);
 }
 
-/* Recessed 3D diorama pedestal window inside each card */
+/* Recessed 3D diorama pedestal window inside each card, tinted by card accent */
 .scf-card-art-box {
-  height: 78px;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 78%, transparent);
+  height: 66px;
+  border: 1.5px solid color-mix(in srgb, var(--card-accent) 55%, var(--ink));
   border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 6px;
-  margin-bottom: 7px;
+  margin-top: 4px;
+  margin-bottom: 5px;
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 25%, rgba(255, 255, 255, 0.82), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--table) 72%, #ffffff) 0%, color-mix(in srgb, var(--subtle-bg) 88%, var(--table)) 100%);
+    radial-gradient(ellipse 80% 65% at 50% 22%, rgba(255, 255, 255, 0.85), transparent 72%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card-accent) 16%, var(--table)) 0%,
+      color-mix(in srgb, var(--card-accent) 26%, var(--subtle-bg)) 100%
+    );
   box-shadow:
-    inset 0 2px 5px rgba(21, 21, 21, 0.12),
+    inset 0 2px 5px rgba(21, 21, 21, 0.14),
     inset 0 -1px 0 rgba(255, 255, 255, 0.65);
 }
 
 [data-theme='dark'] .scf-card-art-box {
   background:
-    radial-gradient(ellipse 80% 60% at 50% 25%, rgba(255, 244, 216, 0.14), transparent 72%),
-    linear-gradient(180deg, #2D2A24 0%, #1C1A17 100%);
+    radial-gradient(ellipse 80% 65% at 50% 22%, color-mix(in srgb, var(--card-accent) 26%, transparent), transparent 72%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card-accent) 22%, #24221E) 0%,
+      #171614 100%
+    );
   box-shadow:
     inset 0 2px 7px rgba(0, 0, 0, 0.55),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 3D Physical Mine Plaque & Color-Matched Stock Tile */
+.scf-3d-tile {
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--tile-accent) 62%, var(--ink));
+  border-left-width: 4.5px;
+  border-left-color: var(--tile-accent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--tile-accent) 15%, var(--card)) 0%,
+    color-mix(in srgb, var(--tile-accent) 7%, var(--card)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 3px 0 color-mix(in srgb, var(--tile-accent) 48%, var(--ink)),
+    0 6px 14px rgba(21, 21, 21, 0.12);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.scf-3d-tile:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 4px 0 color-mix(in srgb, var(--tile-accent) 55%, var(--ink)),
+    0 10px 18px rgba(21, 21, 21, 0.16);
+}
+
+[data-theme='dark'] .scf-3d-tile {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--tile-accent) 22%, #23211E) 0%,
+    color-mix(in srgb, var(--tile-accent) 11%, #1B1A18) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 #090908,
+    0 8px 16px rgba(0, 0, 0, 0.45);
 }
 
 .scf-art-3d {
@@ -855,8 +942,8 @@ body {
 }
 
 .scf-dock-tab.is-active {
-  background: var(--ink);
-  color: var(--card);
+  background: var(--ink) !important;
+  color: var(--card) !important;
 }
 
 .scf-dock-stat {

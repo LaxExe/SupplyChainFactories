@@ -23,6 +23,18 @@ export function SceneBackdrop({ scene }: { scene: SceneKind }) {
           preserveAspectRatio="xMidYMax slice"
           className="w-full h-full"
         >
+          {/* Layered industrial horizon silhouette & warm glowing factory windows */}
+          <g stroke="none">
+            <path d="M0 242 V190 L90 164 L180 184 L310 154 L460 188 L640 146 L840 178 L1020 148 L1220 176 L1440 156 V242 Z" fill="var(--mch-border)" opacity="0.28" />
+            <path d="M40 242 V136 L110 100 V136 L180 100 V136 L250 100 V136 L320 100 V242 Z" fill="var(--raw-border)" opacity="0.24" />
+            <rect x="78" y="160" width="38" height="32" rx="2" fill="#F5B841" opacity="0.6" />
+            <rect x="138" y="160" width="38" height="32" rx="2" fill="#F5B841" opacity="0.6" />
+            <rect x="198" y="160" width="38" height="32" rx="2" fill="#F5B841" opacity="0.5" />
+            <rect x="258" y="160" width="38" height="32" rx="2" fill="#F5B841" opacity="0.6" />
+            <path d="M470 242 V132 C470 118, 526 118, 526 132 V242 Z" fill="var(--prd-border)" opacity="0.24" />
+            <path d="M538 242 V148 C538 136, 588 136, 588 148 V242 Z" fill="var(--prd-border)" opacity="0.2" />
+            <path d="M1230 242 V132 L1315 88 L1400 132 V242 Z" fill="var(--upg-border)" opacity="0.24" />
+          </g>
           <g {...strokeProps}>
             {/* Horizon rail & ties */}
             <path d="M0 242 H1440" />
@@ -86,6 +98,15 @@ export function SceneBackdrop({ scene }: { scene: SceneKind }) {
           preserveAspectRatio="xMidYMax slice"
           className="w-full h-full"
         >
+          {/* Soft civic exchange fills & warm clocktower glow */}
+          <g stroke="none">
+            <path d="M430 244 V142 L720 90 L1010 142 V244 Z" fill="var(--ord-border)" opacity="0.24" />
+            <path d="M652 106 V48 C652 16, 788 16, 788 48 V106 Z" fill="var(--ev-border)" opacity="0.3" />
+            <circle cx="720" cy="82" r="22" fill="#FDE68A" opacity="0.65" />
+            <rect x="128" y="138" width="110" height="72" rx="3" fill="var(--ev-border)" opacity="0.22" />
+            <circle cx="1214" cy="166" r="32" fill="var(--upg-border)" opacity="0.28" />
+            <circle cx="1322" cy="180" r="26" fill="var(--upg-border)" opacity="0.24" />
+          </g>
           <g {...strokeProps}>
             {/* Civic plaza promenade & steps */}
             <path d="M0 244 H1440" />
@@ -140,6 +161,15 @@ export function SceneBackdrop({ scene }: { scene: SceneKind }) {
           preserveAspectRatio="xMidYMax slice"
           className="w-full h-full"
         >
+          {/* Warm market pavilion glass glow, awnings & harbor freighter fills */}
+          <g stroke="none">
+            <path d="M484 242 V136 C484 48, 946 48, 946 136 V242 Z" fill="var(--ord-border)" opacity="0.2" />
+            <path d="M254 168 L278 128 H426 L450 168 Z" fill="var(--vnd-border)" opacity="0.32" />
+            <path d="M962 168 L984 128 H1098 L1120 168 Z" fill="var(--upg-border)" opacity="0.32" />
+            <rect x="284" y="188" width="12" height="14" rx="5" fill="#FBBF24" opacity="0.7" />
+            <rect x="408" y="188" width="12" height="14" rx="5" fill="#FBBF24" opacity="0.7" />
+            <path d="M1146 208 H1412 L1390 242 H1168 Z" fill="var(--prd-border)" opacity="0.28" />
+          </g>
           <g {...strokeProps}>
             {/* Cobblestone quay & harbor waves */}
             <path d="M0 242 H1440" />
@@ -219,6 +249,14 @@ export function SceneBackdrop({ scene }: { scene: SceneKind }) {
           preserveAspectRatio="xMidYMax slice"
           className="w-full h-full"
         >
+          {/* Warm desk ledger fills & crimson wax seal accent */}
+          <g stroke="none">
+            <rect x="76" y="198" width="160" height="44" rx="4" fill="var(--ctr-border)" opacity="0.22" />
+            <path d="M323 142 H500 C514 142, 524 152, 524 166 V242 H336 V162 C336 142, 310 142, 310 162 Z" fill="var(--ev-border)" opacity="0.2" />
+            <circle cx="486" cy="220" r="14" fill="#DC2626" opacity="0.45" />
+            <rect x="936" y="160" width="150" height="82" rx="4" fill="var(--ctr-border)" opacity="0.2" />
+            <circle cx="1011" cy="206" r="10" fill="#DC2626" opacity="0.45" />
+          </g>
           <g {...strokeProps}>
             <path d="M24 242 H1416" />
             <path d="M24 250 H1416" />
