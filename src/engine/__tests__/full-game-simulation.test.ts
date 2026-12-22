@@ -96,6 +96,27 @@ describe('Full game simulation, replay, removal, and visibility (§1, §10.2, §
     expect(serialized).not.toContain('posterUid');
   });
 
+  it('lets a player leave mid-game without stalling the others', () => {
+    const s = createRoomState('lv1', 'LV01', 'u1', 'Ana', 11);
+    joinRoom(s, 'u2', 'Sam');
+    joinRoom(s, 'u3', 'Lee');
+    startGame(s, 'u1');
+    // Leaving during crate selection reveals crates once the rest have chosen
+    applyCrateChoice(s, 'u1', { type: 'extra_goods' });
+    applyCrateChoice(s, 'u2', { type: 'extra_goods' });
+    expect(s.phase).toBe('crate');
+    expect(applyGameAction(s, 'u3', { type: 'leaveGame' }).ok).toBe(true);
+    expect(s.players.u3.removed).toBe(true);
+    expect(s.phase).toBe('night');
+
+    // Leaving during the night advances when everyone else is finalized
+    applyGameAction(s, 'u1', { type: 'finalize' });
+    expect(s.round).toBe(1);
+    expect(applyGameAction(s, 'u2', { type: 'leaveGame' }).ok).toBe(true);
+    expect(s.round).toBe(2);
+    expect(s.players.u2.removed).toBe(true);
+  });
+
   it('allows host to remove a disconnected player and keeps the game running (§10.4)', () => {
     const s = createRoomState('rem1', 'REM1', 'u1', 'Ana', 9);
     joinRoom(s, 'u2', 'Sam');

@@ -209,7 +209,7 @@ describe('Production (§5)', () => {
   it('blocks finalizing when machines exceed slot limit until one is thrown away', () => {
     const state = makePlayingState();
     const p1 = state.players.u1;
-    p1.machines = Array.from({ length: 9 }, (_, i) => ({
+    p1.machines = Array.from({ length: 7 }, (_, i) => ({
       instanceId: `m${i}`,
       cardId: 1,
       isStarter: false,
@@ -221,7 +221,7 @@ describe('Production (§5)', () => {
     }));
 
     expect(applyGameAction(state, 'u1', { type: 'finalize' }).ok).toBe(false);
-    expect(applyGameAction(state, 'u1', { type: 'throwAwayMachine', instanceId: 'm8' }).ok).toBe(true);
+    expect(applyGameAction(state, 'u1', { type: 'throwAwayMachine', instanceId: 'm6' }).ok).toBe(true);
     expect(applyGameAction(state, 'u1', { type: 'finalize' }).ok).toBe(true);
   });
 });

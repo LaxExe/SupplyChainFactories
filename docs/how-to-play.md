@@ -61,7 +61,7 @@ At night, set each machine to **Off**, **Once** or **Twice**. The setting stays 
 
 You never arrange your machines. Each day, machines that use only raw materials run first, then machines that use products. So steel made in the morning can become cable the same day.
 
-You have 8 machine slots. Every machine starts set to Off (both your starting machine and newly bought machines). If your slots are full, throw one away first; it’s free, but you get nothing back. Mine cards are different: they add +2 or +1 a day of a raw material and don’t take a slot.
+You have 6 machine slots. Every machine starts set to Off (both your starting machine and newly bought machines). If your slots are full, throw one away first; it’s free, but you get nothing back. Mine cards are different: they add +2 or +1 a day of a raw material and don’t take a slot.
 
 ## Buying cards
 

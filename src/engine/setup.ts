@@ -320,11 +320,25 @@ export function applyCrateChoice(
   player.crateChoice = choice;
   player.finalized = true;
 
-  // Reveal all crates together once every connected player has chosen
+  maybeFinishCratePhase(state);
+
+  state.updatedAt = Date.now();
+  return { ok: true };
+}
+
+/**
+ * Reveal all starting crates together once every active player has chosen,
+ * then begin Night 1. Returns true when the transition happened.
+ */
+export function maybeFinishCratePhase(state: CanonicalGameState): boolean {
+  if (state.phase !== 'crate') return false;
   const activePlayers = state.playerIds
     .map((id) => state.players[id])
     .filter((p) => !p.removed);
-  if (activePlayers.every((p) => p.crateChoice !== null)) {
+  if (activePlayers.length === 0 || !activePlayers.every((p) => p.crateChoice !== null)) {
+    return false;
+  }
+  {
     for (const p of activePlayers) {
       const c = COMPANIES[p.company!];
       const crate = p.crateChoice!;
@@ -357,7 +371,5 @@ export function applyCrateChoice(
     state.phase = 'night';
     state.round = 1;
   }
-
-  state.updatedAt = Date.now();
-  return { ok: true };
+  return true;
 }

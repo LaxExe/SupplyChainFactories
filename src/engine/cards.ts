@@ -258,7 +258,7 @@ export const UPGRADE_DEFS: Record<UpgradeType, UpgradeDef> = {
     name: 'Expansion',
     kind: 'factory',
     copies: 2,
-    effect: '+2 machine slots (10 total)',
+    effect: '+2 machine slots (8 total)',
   },
   deep_shafts: {
     upgradeType: 'deep_shafts',

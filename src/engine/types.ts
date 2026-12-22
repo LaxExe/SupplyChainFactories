@@ -428,6 +428,7 @@ export type GameAction =
   | { type: 'proposeRateChange'; contractId: string; pricePerDay?: number; days?: number; feePerDayLeft?: number }
   | { type: 'answerRateChange'; contractId: string; accept: boolean }
   | { type: 'setTheme'; theme: 'light' | 'dark' }
+  | { type: 'leaveGame' }
   | { type: 'finalize' }
   | { type: 'unfinalize' };
 

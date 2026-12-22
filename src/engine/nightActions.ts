@@ -26,7 +26,7 @@ import {
   isFactoryUpgradeAlreadyOwnedOrQueued,
 } from './helpers';
 import { resolveRevealAndDay } from './resolution';
-import { applyCrateChoice, startGame } from './setup';
+import { applyCrateChoice, maybeFinishCratePhase, startGame } from './setup';
 import type {
   CanonicalGameState,
   ContractOffer,
@@ -187,6 +187,43 @@ export function applyGameAction(
     player.theme = action.theme === 'dark' ? 'dark' : 'light';
     state.updatedAt = Date.now();
     return { ok: true, triggeredReveal: false };
+  }
+
+  if (action.type === 'leaveGame') {
+    if (state.phase === 'lobby') {
+      // Host leaving a lobby is handled by the store (room is deleted).
+      if (uid !== state.hostUid) {
+        state.playerIds = state.playerIds.filter((id) => id !== uid);
+        delete state.players[uid];
+      }
+      state.updatedAt = Date.now();
+      return { ok: true, triggeredReveal: false };
+    }
+    if (player.removed) return { ok: true, triggeredReveal: false };
+
+    player.removed = true;
+    player.connected = false;
+    player.tonightOrderPick = null;
+    player.tonightCardPicks = [];
+    player.finalized = false;
+    for (const c of state.contracts) {
+      if (c.status === 'active' && (c.posterUid === uid || c.offererUid === uid)) {
+        c.status = 'ended';
+        c.endReason = 'Player left';
+      }
+    }
+    for (const p of state.posts) {
+      if (p.posterUid === uid && p.status === 'open') p.status = 'expired';
+    }
+    for (const o of state.offers) {
+      if (o.offererUid === uid && o.status === 'pending') o.status = 'withdrawn';
+    }
+    state.actionLog.push({ round: state.round, phase: state.phase, uid, action });
+    let triggered = false;
+    if (state.phase === 'crate') maybeFinishCratePhase(state);
+    else if (state.phase === 'night') triggered = maybeAdvanceNight(state);
+    state.updatedAt = Date.now();
+    return { ok: true, triggeredReveal: triggered };
   }
 
   if (action.type === 'startGame') {
