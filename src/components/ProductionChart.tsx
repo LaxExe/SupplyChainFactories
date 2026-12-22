@@ -2,12 +2,21 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  GAME_CONSTANTS,
   MACHINE_CARDS,
   MATERIAL_META,
   describeMachineRecipe,
+  type CardRowSlot,
   type MaterialId,
+  type OwnedMachine,
 } from '@/engine';
 import { MaterialChip } from './BoardTickets';
+
+interface ProductionChartProps {
+  myMachines?: OwnedMachine[];
+  marketRow?: CardRowSlot[];
+  hasPurchasingOffice?: boolean;
+}
 
 interface FlowNode {
   id: MaterialId;
@@ -184,11 +193,40 @@ function NodeShape({
   );
 }
 
-export function ProductionChart() {
+export function ProductionChart({
+  myMachines = [],
+  marketRow = [],
+  hasPurchasingOffice = false,
+}: ProductionChartProps = {}) {
   const [hoveredId, setHoveredId] = useState<MaterialId | null>(null);
   const [pinnedId, setPinnedId] = useState<MaterialId | null>(null);
 
   const activeId = hoveredId ?? pinnedId;
+
+  const ownedCardIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const m of myMachines) {
+      set.add(m.cardId);
+      if (m.attachedUpgrade === 'retool_frame' && m.retoolRecipe) {
+        set.add(m.retoolRecipe);
+      }
+    }
+    return set;
+  }, [myMachines]);
+
+  const marketPriceByCardId = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const slot of marketRow) {
+      const price = hasPurchasingOffice
+        ? Math.max(GAME_CONSTANTS.MIN_CARD_PRICE, slot.price - GAME_CONSTANTS.PURCHASING_OFFICE_DISCOUNT)
+        : slot.price;
+      const existing = map.get(slot.cardId);
+      if (existing === undefined || price < existing) {
+        map.set(slot.cardId, price);
+      }
+    }
+    return map;
+  }, [marketRow, hasPurchasingOffice]);
 
   const { relatedNodes, relatedEdges } = useMemo(() => {
     if (!activeId) {
@@ -237,11 +275,17 @@ export function ProductionChart() {
   const activeMachines = useMemo(() => {
     if (!activeId) return [];
     const meta = MATERIAL_META[activeId];
-    if (meta.tier === 'raw') {
-      return MACHINE_CARDS.filter((m) => (m.inputs[activeId] ?? 0) > 0 && m.type !== 'from_scratch');
-    }
-    return MACHINE_CARDS.filter((m) => (m.outputs[activeId] ?? 0) > 0);
-  }, [activeId]);
+    const list =
+      meta.tier === 'raw'
+        ? MACHINE_CARDS.filter((m) => (m.inputs[activeId] ?? 0) > 0 && m.type !== 'from_scratch')
+        : MACHINE_CARDS.filter((m) => (m.outputs[activeId] ?? 0) > 0);
+
+    return [...list].sort((a, b) => {
+      const aRank = ownedCardIds.has(a.id) ? 0 : marketPriceByCardId.has(a.id) ? 1 : 2;
+      const bRank = ownedCardIds.has(b.id) ? 0 : marketPriceByCardId.has(b.id) ? 1 : 2;
+      return aRank - bRank || a.id - b.id;
+    });
+  }, [activeId, ownedCardIds, marketPriceByCardId]);
 
   const getTierColors = (tier: FlowNode['tier']) => {
     if (tier === 'raw') return { border: 'var(--raw-border)', accent: 'var(--raw-accent)' };
@@ -475,24 +519,92 @@ export function ProductionChart() {
       {/* Live recipe strip for hovered/pinned material */}
       {activeId && activeMachines.length > 0 && (
         <div
-          className="rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[13px]"
+          className="rounded-xl border px-3.5 py-2.5 flex flex-col gap-2 text-[13px]"
           style={{ background: 'var(--card)', borderColor: 'var(--rule)' }}
         >
-          <MaterialChip materialId={activeId} />
-          <span className="text-[var(--muted)] font-medium">
-            {MATERIAL_META[activeId].tier === 'raw' ? 'Used by:' : 'Recipes:'}
-          </span>
-          <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
-            {activeMachines.map((m) => (
-              <span
-                key={m.id}
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px]"
-                style={{ background: 'var(--table)', borderColor: 'var(--rule)' }}
-              >
-                <strong className="font-display">{m.name}</strong>
-                <span className="text-[var(--muted)]">{describeMachineRecipe(m)}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <MaterialChip materialId={activeId} />
+              <span className="text-[var(--muted)] font-medium">
+                {MATERIAL_META[activeId].tier === 'raw' ? 'Used by:' : 'Recipes:'}
               </span>
-            ))}
+            </div>
+            {(myMachines.length > 0 || marketRow.length > 0) && (
+              <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--muted)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full inline-block"
+                    style={{ background: 'var(--upg-accent)' }}
+                  />
+                  In warehouse
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full inline-block"
+                    style={{ background: 'var(--ev-accent)' }}
+                  />
+                  In market
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {activeMachines.map((m) => {
+              const isOwned = ownedCardIds.has(m.id);
+              const marketPrice = marketPriceByCardId.get(m.id);
+              const inMarket = marketPrice !== undefined;
+
+              const pillStyle: React.CSSProperties = isOwned
+                ? {
+                    background: 'var(--upg-pill)',
+                    borderColor: 'var(--upg-accent)',
+                    color: 'var(--upg-accent)',
+                  }
+                : inMarket
+                ? {
+                    background: 'var(--ev-pill)',
+                    borderColor: 'var(--ev-accent)',
+                    color: 'var(--ev-accent)',
+                  }
+                : {
+                    background: 'var(--table)',
+                    borderColor: 'var(--rule)',
+                    color: 'var(--ink)',
+                  };
+
+              return (
+                <span
+                  key={m.id}
+                  className="inline-flex flex-wrap items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px]"
+                  style={pillStyle}
+                >
+                  <strong className="font-display">{m.name}</strong>
+                  <span className="opacity-85">{describeMachineRecipe(m)}</span>
+                  {isOwned && (
+                    <span
+                      className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                      style={{
+                        background: 'var(--upg-accent)',
+                        color: 'var(--card)',
+                      }}
+                    >
+                      Owned
+                    </span>
+                  )}
+                  {inMarket && (
+                    <span
+                      className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                      style={{
+                        background: 'var(--ev-accent)',
+                        color: 'var(--card)',
+                      }}
+                    >
+                      Market · ${marketPrice}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
           </div>
         </div>
       )}

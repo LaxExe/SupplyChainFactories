@@ -193,7 +193,11 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
         }}
       >
         <h2 className="font-display text-xl font-bold">Production flow</h2>
-        <ProductionChart />
+        <ProductionChart
+          myMachines={me.machines}
+          marketRow={room.machineRow}
+          hasPurchasingOffice={me.factoryUpgrades.includes('purchasing_office')}
+        />
       </section>
     </div>
   );
