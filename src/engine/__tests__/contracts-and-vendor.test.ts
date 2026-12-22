@@ -94,17 +94,19 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
 
     // Advance to Night 2: now u1 sees and accepts
     resolveRevealAndDay(state);
+    const stipend1 = p1.lastDayReport!.stipendAdded!;
     expect(applyGameAction(state, 'u1', { type: 'acceptOffer', offerId }).ok).toBe(true);
 
     // Reveal 2 signs & Day 2 makes first delivery (daysLeft starts 2 -> 1)
     resolveRevealAndDay(state);
+    const stipend2 = p1.lastDayReport!.stipendAdded!;
     const contract = state.contracts[0];
     expect(contract.status).toBe('active');
     expect(contract.daysLeft).toBe(1);
     expect(p1.stock.iron_ore).toBe(1);
     expect(p2.stock.iron_ore).toBe(1);
-    expect(p1.cash).toBe(210); // 100 + $40 stipend (d1) + $30 supply + $40 stipend (d2)
-    expect(p2.cash).toBe(150); // 100 + $40 stipend (d1) - $30 supply + $40 stipend (d2)
+    expect(p1.cash).toBe(100 + stipend1 + 30 + stipend2);
+    expect(p2.cash).toBe(100 + stipend1 - 30 + stipend2);
 
     // Test cancel fee with Trade office (halved, rounded up)
     // Add 1 day left = 1, fee = 11 -> raw $11 -> ceil(11/2) = $6
@@ -112,8 +114,8 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     p1.factoryUpgrades.push('trade_office');
     expect(applyGameAction(state, 'u1', { type: 'cancelContract', contractId: contract.id }).ok).toBe(true);
     expect(contract.status).toBe('cancelled');
-    expect(p1.cash).toBe(204);
-    expect(p2.cash).toBe(156);
+    expect(p1.cash).toBe(100 + stipend1 + 30 + stipend2 - 6);
+    expect(p2.cash).toBe(100 + stipend1 - 30 + stipend2 + 6);
   });
 
   it('voids Loan up-front when lender lacks unreserved cash, and charges late fees when overdue', () => {
@@ -154,7 +156,7 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
       posterUid: 'u1',
       offererUid: 'u2',
       posterSide: 'lender',
-      terms: { kind: 'loan', principal: 50, repayment: 70, dueDays: 1, lateFeePerDay: 55 },
+      terms: { kind: 'loan', principal: 50, repayment: 70, dueDays: 1, lateFeePerDay: 75 },
       signedRound: state.round,
       daysLeft: 0,
       dueDay: state.round, // m + 1 - 1 = m
@@ -164,8 +166,10 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     });
     p2.cash = 10; // can't pay $70
     resolveRevealAndDay(state);
+    const lateStipend = p2.lastDayReport!.stipendAdded!;
     expect(state.contracts[0].status).toBe('active');
-    expect(p2.cash).toBe(-5); // 10 - $55 late fee + $40 daily stipend = -5!
+    expect(p2.cash).toBe(10 - 75 + lateStipend); // negative even after max $60 stipend!
+    expect(p2.cash).toBeLessThan(0);
 
     // Negative cash blocks vendor buy and card picks (§8.7)
     expect(applyGameAction(state, 'u2', { type: 'vendorBuy', items: { iron_ore: 1 } }).ok).toBe(false);
@@ -199,9 +203,10 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
 
     const p1Cash = p1.cash;
     resolveRevealAndDay(state);
+    const endStipend = p1.lastDayReport!.stipendAdded!;
     expect(state.contracts[0].status).toBe('ended');
-    expect(p1.cash).toBe(p1Cash + 40); // $40 daily stipend, zero fee
-    expect(p2.cash).toBe(50); // 10 + $40 daily stipend, zero fee!
+    expect(p1.cash).toBe(p1Cash + endStipend); // shared daily stipend, zero fee
+    expect(p2.cash).toBe(10 + endStipend); // 10 + shared daily stipend, zero fee!
 
     // Open contracts allows free cancel
     state.contracts.push({
@@ -221,6 +226,6 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     });
     state.currentEvent = { cardId: 'open_contracts', target: null, startsRound: 2, endsRound: 4 };
     expect(applyGameAction(state, 'u1', { type: 'cancelContract', contractId: 'c_open' }).ok).toBe(true);
-    expect(p1.cash).toBe(p1Cash + 40);
+    expect(p1.cash).toBe(p1Cash + endStipend);
   });
 });

@@ -49,8 +49,11 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // u1 won BOTH because reveal-start points (1 vs 2) govern every tiebreak in that reveal
     expect(p1.points).toBe(3);
     expect(p2.points).toBe(2);
-    expect(p1.cash).toBe(200 + 160 - 30 + 40); // won order ($160), bought machine ($30), +$40 daily stipend
-    expect(p2.cash).toBe(200 + 40); // lost both, kept goods and cash, +$40 daily stipend
+    const stipend = p1.lastDayReport!.stipendAdded!;
+    expect([20, 30, 40, 50, 60]).toContain(stipend);
+    expect(p2.lastDayReport?.stipendAdded).toBe(stipend);
+    expect(p1.cash).toBe(200 + 95 - 30 + stipend); // won order ($95), bought machine ($30), +shared daily stipend
+    expect(p2.cash).toBe(200 + stipend); // lost both, kept goods and cash, +shared daily stipend
     expect(p2.stock.steel).toBe(2);
     expect(p2.stock.cable).toBe(1);
   });
@@ -71,8 +74,10 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
 
     const startCash = p1.cash;
     resolveRevealAndDay(state);
-    // 2 steel * $20 (Product boom) + 2 steel * $10 (Premium finish, non-stacking) + $40 stipend = +$100
-    expect(p1.cash).toBe(startCash + 160 + 60 + 40);
+    // 2 steel * $20 (Product boom) + 2 steel * $10 (Premium finish, non-stacking) + shared stipend
+    const stipend = p1.lastDayReport!.stipendAdded!;
+    expect([20, 30, 40, 50, 60]).toContain(stipend);
+    expect(p1.cash).toBe(startCash + 95 + 60 + stipend);
     expect(p1.points).toBe(2);
 
     // Private order scores card.points - 1; Rush orders adds +1 to public only
@@ -104,21 +109,31 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // Upgrade row still discarded oldest card u0 independently!
     expect(state.upgradeRow[0].cardId).toBe(u1);
     expect(state.upgradeDiscard).toContain(u0);
-    // All active players received $40 daily stipend
-    expect(state.players.u1.lastDayReport?.stipendAdded).toBe(40);
-    expect(state.players.u1.cash).toBe(100 - 30 + 40);
-    expect(state.players.u2.cash).toBe(100 + 40);
+    // All active players received the same shared random daily stipend
+    const stipend = state.players.u1.lastDayReport!.stipendAdded!;
+    expect([20, 30, 40, 50, 60]).toContain(stipend);
+    expect(state.players.u2.lastDayReport?.stipendAdded).toBe(stipend);
+    expect(state.players.u3.lastDayReport?.stipendAdded).toBe(stipend);
+    expect(state.players.u1.cash).toBe(100 - 30 + stipend);
+    expect(state.players.u2.cash).toBe(100 + stipend);
   });
 
-  it('produces both 1-machine and 2-machine pushes across seeds deterministically', () => {
+  it('produces all 5 shared daily stipend amounts ($20-$60) across seeds', () => {
     const pushCounts = new Set<number>();
-    for (let seed = 1; seed <= 20; seed++) {
+    const stipends = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
       const s = makePlayingState(seed);
       resolveRevealAndDay(s);
       pushCounts.add(s.machineDiscard.length);
+      const st = s.players.u1.lastDayReport!.stipendAdded!;
+      expect([20, 30, 40, 50, 60]).toContain(st);
+      expect(s.players.u2.lastDayReport?.stipendAdded).toBe(st);
+      expect(s.players.u3.lastDayReport?.stipendAdded).toBe(st);
+      stipends.add(st);
     }
     expect(pushCounts.has(1)).toBe(true);
     expect(pushCounts.has(2)).toBe(true);
+    expect(stipends).toEqual(new Set([20, 30, 40, 50, 60]));
   });
 
   it('supports Builders week (2 picks, no duplicate row card, 2 deeds) and Purchasing office', () => {
@@ -134,17 +149,19 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // Can pick a second different card
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'upgrade', position: 0 } }).ok).toBe(true);
 
-    // Purchasing office takes $10 off each (min $10): $30 -> $20, $20 -> $10, plus $40 daily stipend
+    // Purchasing office takes $10 off each (min $10): $30 -> $20, $20 -> $10, plus shared daily stipend
     resolveRevealAndDay(state);
-    expect(p1.cash).toBe(500 - 30 + 40);
+    const s1 = p1.lastDayReport!.stipendAdded!;
+    expect(p1.cash).toBe(500 - 30 + s1);
 
-    // Two deeds in one night during Builders' week: $120 + $160 = $280, plus $40 daily stipend
+    // Two deeds in one night during Builders' week: $120 + $160 = $280, plus shared daily stipend
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     resolveRevealAndDay(state);
+    const s2 = p1.lastDayReport!.stipendAdded!;
     expect(p1.deedsBought).toBe(2);
     expect(p1.points).toBe(2);
-    expect(p1.cash).toBe(510 - 280 + 40);
+    expect(p1.cash).toBe(500 - 30 + s1 - 280 + s2);
   });
 
   it('auto-keeps first candidate for Private client if unchosen at finalize', () => {

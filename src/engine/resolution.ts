@@ -31,7 +31,7 @@ import {
   isEventActive,
   subtractGoods,
 } from './helpers';
-import { coinFlip, nextInt, shuffle } from './rng';
+import { coinFlip, nextInt, pickOne, shuffle } from './rng';
 import { drawEventCard, rollEventTarget } from './setup';
 import type {
   ActiveEvent,
@@ -1029,7 +1029,8 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
     state.upcomingEvents.push(newEvent);
   }
 
-  // Day Step 6: Deliver cards bought in reveal, reset night state, advance to night n+1
+  // Day Step 6: Deliver cards bought in reveal, pay shared random daily stipend, advance to night n+1
+  const dailyStipend = pickOne(state, GAME_CONSTANTS.DAILY_STIPEND_OPTIONS);
   for (const player of activePlayers) {
     for (const item of player.deliveryQueue) {
       if (item.kind === 'machine') {
@@ -1071,8 +1072,8 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
       }
     }
     player.deliveryQueue = [];
-    player.cash += GAME_CONSTANTS.DAILY_STIPEND;
-    reports[player.uid].stipendAdded = GAME_CONSTANTS.DAILY_STIPEND;
+    player.cash += dailyStipend;
+    reports[player.uid].stipendAdded = dailyStipend;
     player.lastDayReport = reports[player.uid];
     player.vendorBuysTonight = 0;
     player.salesOfficeUsedTonight = false;

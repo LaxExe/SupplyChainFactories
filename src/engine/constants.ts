@@ -14,7 +14,7 @@ export const GAME_CONSTANTS = {
   ROUNDS: 15,
   FIRST_EVENT_ROUND: 3,
   STARTING_CASH: 100,
-  DAILY_STIPEND: 40,
+  DAILY_STIPEND_OPTIONS: [20, 30, 40, 50, 60] as const,
   STARTING_MINE_OUTPUT: 3,
   STARTING_PRODUCT_QTY: 2,
   BASE_MACHINE_SLOTS: 8,
@@ -25,6 +25,8 @@ export const GAME_CONSTANTS = {
     advanced: 80,
   } as Record<MaterialTier, number>,
   ORDER_PAY_PER_POINT: 80,
+  ORDER_PAY_MULTIPLIER: 0.6,
+  ORDER_PAY_ROUND_TO: 5,
   PRIVATE_ORDER_POINT_PENALTY: 1,
   MACHINE_ROW_SIZE: 7,
   MACHINE_ROW_PRICES: [30, 40, 50, 60, 70, 80, 90] as const,
@@ -60,6 +62,11 @@ export const GAME_CONSTANTS = {
   PRODUCT_BOOM_BONUS: 20,
   PREMIUM_FINISH_BONUS: 10,
 } as const;
+
+export function computeOrderPay(points: number): number {
+  const raw = points * GAME_CONSTANTS.ORDER_PAY_PER_POINT * GAME_CONSTANTS.ORDER_PAY_MULTIPLIER;
+  return Math.round(raw / GAME_CONSTANTS.ORDER_PAY_ROUND_TO) * GAME_CONSTANTS.ORDER_PAY_ROUND_TO;
+}
 
 export const RAW_MATERIALS: RawMaterial[] = [
   'iron_ore',

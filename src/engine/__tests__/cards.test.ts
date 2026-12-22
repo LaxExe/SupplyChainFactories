@@ -5,6 +5,7 @@ import {
   MATERIAL_META,
   ORDER_CARDS,
   UPGRADE_CARDS,
+  computeOrderPay,
 } from '@/engine';
 
 describe('Card decks match spec §12', () => {
@@ -28,7 +29,7 @@ describe('Card decks match spec §12', () => {
       }
       const computedPoints = (products + 2 * advanced) / 2;
       expect(order.points, `order #${order.id} ${order.name}`).toBe(computedPoints);
-      expect(order.pays, `order #${order.id} ${order.name}`).toBe(order.points * 80);
+      expect(order.pays, `order #${order.id} ${order.name}`).toBe(computeOrderPay(order.points));
     }
   });
 
@@ -37,13 +38,13 @@ describe('Card decks match spec §12', () => {
     expect(drawbridge.name).toBe('Drawbridge');
     expect(drawbridge.needs).toEqual({ steel: 4, bronze: 2, cable: 1 });
     expect(drawbridge.points).toBe(4);
-    expect(drawbridge.pays).toBe(320);
+    expect(drawbridge.pays).toBe(190);
 
     const rocket = ORDER_CARDS.find((c) => c.id === 64)!;
     expect(rocket.name).toBe('Rocket launch pad');
     expect(rocket.needs).toEqual({ aluminum: 3, motor_parts: 5, alloy: 2 });
     expect(rocket.points).toBe(6);
-    expect(rocket.pays).toBe(480);
+    expect(rocket.pays).toBe(290);
   });
 
   it('has exactly 40 machines including 8 mines', () => {
