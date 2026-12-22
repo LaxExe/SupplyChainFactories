@@ -24,6 +24,7 @@ interface CrateSelectScreenProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onChooseCrate: (choice: CrateChoice) => Promise<void>;
+  onLeaveGame: () => void;
 }
 
 export function CrateSelectScreen({
@@ -33,6 +34,7 @@ export function CrateSelectScreen({
   theme,
   onToggleTheme,
   onChooseCrate,
+  onLeaveGame,
 }: CrateSelectScreenProps) {
   const company = view.me.company ? COMPANIES[view.me.company] : null;
   const otherBasicMachines = BASIC_MACHINE_IDS.filter(
@@ -50,7 +52,10 @@ export function CrateSelectScreen({
   );
 
   const chosenType = view.me.crateChoice?.type ?? null;
-  const readyCount = view.room.playerIds.filter((id) => view.room.players[id].finalized).length;
+  const activePlayers = view.room.playerIds
+    .map((id) => view.room.players[id])
+    .filter((p) => !p.removed);
+  const readyCount = activePlayers.filter((p) => p.finalized).length;
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-8 flex flex-col gap-7">
@@ -68,7 +73,7 @@ export function CrateSelectScreen({
         </div>
         <div className="flex items-center gap-2.5">
           <span className="scf-badge scf-badge-upgrade">
-            {readyCount} of {view.room.playerIds.length} ready
+            {readyCount} of {activePlayers.length} ready
           </span>
           <button
             type="button"
@@ -88,6 +93,9 @@ export function CrateSelectScreen({
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
               </svg>
             )}
+          </button>
+          <button type="button" className="scf-btn scf-btn-sm" onClick={onLeaveGame}>
+            Leave game
           </button>
         </div>
       </div>

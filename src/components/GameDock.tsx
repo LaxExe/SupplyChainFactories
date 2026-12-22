@@ -13,6 +13,7 @@ interface GameDockProps {
   busy: boolean;
   onToggleFinalize: () => Promise<void>;
   onOpenReveal: () => void;
+  onLeaveGame: () => void;
 }
 
 export function TabIcon({ id }: { id: GameTab }) {
@@ -68,6 +69,7 @@ export function GameDock({
   busy,
   onToggleFinalize,
   onOpenReveal,
+  onLeaveGame,
 }: GameDockProps) {
   const company = view.me.company ? COMPANIES[view.me.company] : null;
   const activePlayers = view.room.playerIds
@@ -110,6 +112,14 @@ export function GameDock({
                   <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
                 </svg>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onLeaveGame}
+              className="rounded-full px-2.5 py-0.5 cursor-pointer transition hover:bg-[var(--subtle-bg)]"
+              style={{ color: 'var(--ink)' }}
+            >
+              Leave game
             </button>
           </div>
 

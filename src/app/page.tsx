@@ -43,6 +43,25 @@ export default function HomePage() {
     }
   }, [view?.room.lastReveal?.round, view?.room.phase]);
 
+  // Per-game UI state must not carry over into the next game
+  const activeRoomId = view?.room.roomId ?? null;
+  useEffect(() => {
+    if (activeRoomId) return;
+    lastSeenRevealRoundRef.current = 0;
+    setShowReveal(false);
+    setTab('public');
+  }, [activeRoomId]);
+
+  const confirmLeaveGame = () => {
+    if (
+      window.confirm(
+        "Leave this game? You can't rejoin. Your contracts will end and the others will keep playing."
+      )
+    ) {
+      void leaveRoom();
+    }
+  };
+
   if (!view || view.room.phase === 'lobby') {
     return (
       <div className="relative min-h-screen">
@@ -81,6 +100,7 @@ export default function HomePage() {
             onChooseCrate={async (choice) => {
               await sendAction({ type: 'chooseCrate', choice });
             }}
+            onLeaveGame={confirmLeaveGame}
           />
         </div>
       </div>
@@ -201,6 +221,7 @@ export default function HomePage() {
           });
         }}
         onOpenReveal={() => setShowReveal(true)}
+        onLeaveGame={confirmLeaveGame}
       />
     </div>
   );

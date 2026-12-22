@@ -115,6 +115,10 @@ describe('Full game simulation, replay, removal, and visibility (§1, §10.2, §
     expect(applyGameAction(s, 'u2', { type: 'leaveGame' }).ok).toBe(true);
     expect(s.round).toBe(2);
     expect(s.players.u2.removed).toBe(true);
+
+    // A player who left cannot come back with the room code
+    expect(joinRoom(s, 'u2', 'Sam').ok).toBe(false);
+    expect(s.players.u2.connected).toBe(false);
   });
 
   it('allows host to remove a disconnected player and keeps the game running (§10.4)', () => {

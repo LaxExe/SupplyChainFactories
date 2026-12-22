@@ -28,9 +28,11 @@ rules_version = '2';
 //   - createdAt: int - Creation epoch timestamp in milliseconds
 // Access:
 //   - get: Any authenticated user (single-code lookup only)
-//   - list: Denied (prevents enumerating active room codes)
+//   - list: Authenticated, ONLY docs older than 3 hours (createdAt < now - 10800000)
+//           so clients can purge stale codes; fresh codes cannot be enumerated
 //   - create: Any authenticated user matching `hostUid` with exact schema
-//   - update, delete: Denied (immutable lookup entry)
+//   - update: Denied (immutable lookup entry)
+//   - delete: Authenticated host (hostUid == uid) OR code older than 3 hours
 //
 // Collection: rooms/{roomId}
 // Document ID: Unique room ID (e.g., UUID)
@@ -47,12 +49,13 @@ rules_version = '2';
 // Access:
 //   - get: Authenticated room member, OR any authenticated user while
 //          `status == 'lobby'` (required for transactional join)
-//   - list: Denied (prevents enumerating rooms)
+//   - list: Authenticated, ONLY stale rooms (updatedAt < now - 2h = 7200000 ms)
+//           so clients can purge abandoned rooms; active rooms cannot be enumerated
 //   - create: Authenticated creator starting a valid lobby room
 //   - update: Authenticated existing member taking an action, OR a new
 //             authenticated player joining an open lobby (< 4 players,
 //             appending only their own UID without altering status/phase/round)
-//   - delete: Denied
+//   - delete: Authenticated room member OR stale room (no update for 2 hours)
 //
 // All other paths and subcollections: Denied by default catch-all.
 //
@@ -113,7 +116,7 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
-    // Validate roomCodes/{code} document on create (updates/deletes are denied)
+    // Validate roomCodes/{code} document on create (updates are denied)
     function isValidRoomCode(data) {
       let allowedKeys = ['roomId', 'hostUid', 'createdAt'];
       return hasExactFields(allowedKeys) &&
@@ -188,27 +191,34 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Room code lookup: single-doc get only; list, update, delete denied.
+    // Room code lookup: single-doc get; only stale codes can be listed or purged.
     match /roomCodes/{code} {
       allow get: if isAuthenticated();
-      allow list: if false;
+      allow list: if isAuthenticated() &&
+                     resource.data.createdAt < request.time.toMillis() - 10800000;
       allow create: if isAuthenticated() &&
                        isValidRoomCode(request.resource.data);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAuthenticated() &&
+                       (isOwner(resource.data.hostUid) ||
+                        resource.data.createdAt < request.time.toMillis() - 10800000);
     }
 
     // Shared game room envelope (serverless client-transactional architecture).
     match /rooms/{roomId} {
       allow get: if isAuthenticated() &&
                     (isDocRoomMember() || resource.data.status == 'lobby');
-      allow list: if false;
+      allow list: if isAuthenticated() &&
+                     resource.data.updatedAt < request.time.toMillis() - 7200000;
       allow create: if isAuthenticated() &&
                        isValidNewRoom(roomId, request.resource.data);
       allow update: if isAuthenticated() &&
                        isValidRoom(request.resource.data) &&
                        areImmutableFieldsUnchanged(['roomId', 'roomCode', 'hostUid']) &&
                        (isDocRoomMember() || isJoiningLobby());
-      allow delete: if false;
+      allow delete: if isAuthenticated() &&
+                       (isDocRoomMember() ||
+                        resource.data.updatedAt < request.time.toMillis() - 7200000);
     }
 
     // Default deny for all other paths.

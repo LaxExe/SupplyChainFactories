@@ -141,6 +141,9 @@ export function joinRoom(
   uid: string,
   displayName: string
 ): { ok: true } | { ok: false; error: string } {
+  if (state.players[uid]?.removed) {
+    return { ok: false, error: 'You already left this game.' };
+  }
   if (state.players[uid]) {
     state.players[uid].connected = true;
     if (displayName.trim()) {
@@ -338,38 +341,36 @@ export function maybeFinishCratePhase(state: CanonicalGameState): boolean {
   if (activePlayers.length === 0 || !activePlayers.every((p) => p.crateChoice !== null)) {
     return false;
   }
-  {
-    for (const p of activePlayers) {
-      const c = COMPANIES[p.company!];
-      const crate = p.crateChoice!;
-      if (crate.type === 'extra_goods') {
-        for (const prod of PRODUCT_MATERIALS) {
-          if (prod !== c.startingProduct) {
-            p.stock[prod] += 1;
-          }
+  for (const p of activePlayers) {
+    const c = COMPANIES[p.company!];
+    const crate = p.crateChoice!;
+    if (crate.type === 'extra_goods') {
+      for (const prod of PRODUCT_MATERIALS) {
+        if (prod !== c.startingProduct) {
+          p.stock[prod] += 1;
         }
-      } else if (crate.type === 'extra_machine') {
-        p.machines.push({
-          instanceId: `m_${state.nextId++}`,
-          cardId: crate.machineCardId!,
-          isStarter: true,
-          slot: 2,
-          runSetting: 'off',
-          attachedUpgrade: null,
-          leanInput: null,
-          retoolRecipe: null,
-        });
-        p.cash += GAME_CONSTANTS.CRATE_EXTRA_MACHINE_CASH;
-      } else if (crate.type === 'extra_mine') {
-        p.mines[crate.rawMaterial!] += GAME_CONSTANTS.CRATE_EXTRA_MINE_OUTPUT;
       }
-      p.crateRevealed = true;
-      p.cashAtNightStart = p.cash;
-      p.finalized = false;
+    } else if (crate.type === 'extra_machine') {
+      p.machines.push({
+        instanceId: `m_${state.nextId++}`,
+        cardId: crate.machineCardId!,
+        isStarter: true,
+        slot: 2,
+        runSetting: 'off',
+        attachedUpgrade: null,
+        leanInput: null,
+        retoolRecipe: null,
+      });
+      p.cash += GAME_CONSTANTS.CRATE_EXTRA_MACHINE_CASH;
+    } else if (crate.type === 'extra_mine') {
+      p.mines[crate.rawMaterial!] += GAME_CONSTANTS.CRATE_EXTRA_MINE_OUTPUT;
     }
-    state.status = 'playing';
-    state.phase = 'night';
-    state.round = 1;
+    p.crateRevealed = true;
+    p.cashAtNightStart = p.cash;
+    p.finalized = false;
   }
+  state.status = 'playing';
+  state.phase = 'night';
+  state.round = 1;
   return true;
 }

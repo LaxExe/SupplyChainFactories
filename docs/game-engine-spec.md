@@ -41,7 +41,7 @@ There are 10 materials in three tiers.
 - Company, starting crate, cash (whole dollars, may go negative; see 8.7), points
 - Stock: count of each of the 10 materials
 - Mines: units per day of each raw material
-- Machines: up to 8 slots (Expansion adds 2); each machine has a card id, a run setting (Off, Once, Twice, or Three times with Overdrive) and at most one attached upgrade
+- Machines: up to 6 slots (Expansion adds 2); each machine has a card id, a run setting (Off, Once, Twice, or Three times with Overdrive) and at most one attached upgrade
 - Unattached machine upgrades, factory upgrades
 - Private order, deeds bought (0–5)
 - Contracts: open posts, offers sent, signed contracts
@@ -167,7 +167,7 @@ Before machines run, the engine works out what each player must ship that day fo
 
 ### 5.6 Slots
 
-Each player has 8 slots (10 with Expansion). Mine cards take no slot. At night a player can throw away any machine at no cost or refund; its attached upgrade is lost. A player who receives a machine with no free slot can’t finalize until they throw a machine away, which may be the new one.
+Each player has 6 slots (8 with Expansion). Mine cards take no slot. At night a player can throw away any machine at no cost or refund; its attached upgrade is lost. A player who receives a machine with no free slot can’t finalize until they throw a machine away, which may be the new one.
 
 ## 6. Card rows and deeds
 
@@ -345,6 +345,8 @@ The game ends at step 5 of the round 15 reveal. Unpaid loans and IOUs are settle
 
 ### 10.4 Leaving
 
+Any player can leave at any time. They’re out of the game for good, with the same effects as being removed (below), and the night no longer waits for them. If the host leaves the lobby before the game starts, the room closes.
+
 If a player disconnects, the night waits for them. The host can remove a player: their contracts end with no fees, their public picks are cancelled, their posts and offers are withdrawn, and they’re shown as out of the game. The game continues with the others, even if only 2 remain.
 
 ## 11. Constants
@@ -359,7 +361,7 @@ Keep these in one config file so they can be tuned after playtests.
 | Starting cash | $100 |
 | Starting mine output | 3 a day, for each of 2 raw materials |
 | Starting product | 2 units |
-| Machine slots | 8 (+2 with Expansion) |
+| Machine slots | 6 (+2 with Expansion) |
 | Material values | raw $10, product $40, advanced $80 |
 | Order pay | $80 per card point |
 | Private order points | card points − 1 |

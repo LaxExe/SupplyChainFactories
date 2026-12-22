@@ -16,9 +16,10 @@ Maps a short 6-character lobby room code to a room document ID.
   - `createdAt` (int, epoch ms)
 - **Access:**
   - `get`: authenticated users only (`request.auth != null`)
-  - `list`: denied (prevents scraping active room codes)
+  - `list`: only codes created more than 3 hours ago (so clients can purge them; active codes can't be scraped)
   - `create`: authenticated users with exact keys and `hostUid == request.auth.uid`
-  - `update`, `delete`: denied
+  - `update`: denied
+  - `delete`: the host, or anyone signed in once the code is over 3 hours old
 
 ### 2. `rooms/{roomId}`
 Stores room membership metadata plus the serialized deterministic `CanonicalGameState`.
@@ -34,10 +35,13 @@ Stores room membership metadata plus the serialized deterministic `CanonicalGame
   - `updatedAt` (int, epoch ms)
 - **Access:**
   - `get`: authenticated users who are either in `resource.data.playerIds` or viewing a room with `status == 'lobby'`
-  - `list`: denied
+  - `list`: only rooms with no update for 2 hours
   - `create`: authenticated host creating a new `lobby` room at `round == 1` with `playerIds == [request.auth.uid]`
   - `update`: authenticated existing member taking a game action via `runTransaction`, OR a new player joining an open `lobby` with `< 4` players (appending exactly their own `uid`)
-  - `delete`: denied
+  - `delete`: room members, or anyone signed in once the room has had no update for 2 hours
+
+### Cleanup of old data
+Clients delete stale rooms and codes when the app loads and before each new game is created (`firestorePurgeStaleData`). Games in progress are never touched. A room is also deleted as soon as its last player leaves, or when the host leaves the lobby. This only works once the current `firestore.rules` are deployed: `firebase deploy --only firestore:rules`.
 
 ### 3. Default Deny
 All other paths (`match /{document=**}`) deny read and write access.

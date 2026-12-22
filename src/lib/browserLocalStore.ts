@@ -41,12 +41,61 @@ function writeRoom(state: CanonicalGameState): void {
   }
 }
 
+export function localDeleteRoom(roomId: string, roomCode?: string): void {
+  window.localStorage.removeItem(`${STORAGE_PREFIX}${roomId}`);
+  if (roomCode) window.localStorage.removeItem(`${CODE_PREFIX}${roomCode.toUpperCase()}`);
+  const ch = getChannel();
+  if (ch) {
+    ch.postMessage({ type: 'room_updated', roomId });
+    ch.close();
+  }
+}
+
+export function localLeaveGame(roomId: string, uid: string): void {
+  const current = readRoom(roomId);
+  if (!current || !current.players[uid]) return;
+  const hostLeavingLobby = current.phase === 'lobby' && uid === current.hostUid;
+  if (!hostLeavingLobby) {
+    const res = applyGameAction(current, uid, { type: 'leaveGame' });
+    if (!res.ok) return;
+  }
+  const stillActive = current.playerIds.filter(
+    (id) => current.players[id] && !current.players[id].removed
+  );
+  if (hostLeavingLobby || stillActive.length === 0) {
+    localDeleteRoom(roomId, current.roomCode);
+  } else {
+    writeRoom(current);
+  }
+}
+
+/** Delete locally stored rooms that have been inactive for a while. */
+export function localPurgeStaleRooms(): void {
+  try {
+    const cutoff = Date.now() - 125 * 60 * 1000;
+    // Snapshot the keys first: removing entries while indexing would skip some
+    const keys = Object.keys(window.localStorage);
+    for (const key of keys.filter((k) => k.startsWith(STORAGE_PREFIX))) {
+      const room = readRoom(key.slice(STORAGE_PREFIX.length));
+      if (!room || room.updatedAt < cutoff) window.localStorage.removeItem(key);
+    }
+    for (const key of keys.filter((k) => k.startsWith(CODE_PREFIX))) {
+      const roomId = window.localStorage.getItem(key);
+      if (!roomId || !readRoom(roomId)) window.localStorage.removeItem(key);
+    }
+  } catch {
+    // best-effort cleanup only
+  }
+}
+
 export function localCreateRoom(
   uid: string,
   displayName: string
 ): { ok: true; roomId: string; roomCode: string; view: ClientGameView } | { ok: false; error: string } {
   const trimmed = displayName.trim().slice(0, 24);
   if (!trimmed) return { ok: false, error: 'Please enter your name.' };
+
+  localPurgeStaleRooms();
 
   let roomCode = generateRoomCode();
   for (let i = 0; i < 5; i++) {

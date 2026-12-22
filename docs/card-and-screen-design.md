@@ -128,7 +128,7 @@ All decks use the card above. This table shows what goes in each part, with one 
 
 - **Machines:** a machine card for each machine you own, showing any upgrade attached to it
 - **Run setting for each machine:** Off, Once or Twice (Off, 1, 2 or 3 with Overdrive)
-- **Empty slots:** dashed card outlines, with a count of slots used (“3 of 8 slots”)
+- **Empty slots:** dashed card outlines, with a count of slots used (“3 of 6 slots”)
 - **Stock:** one material card for each of the 10 materials, showing how many you have and tomorrow’s change
 - **Private order:** your private order card, shown as picked when you choose to fill it tonight
 - **Unattached upgrades:** each upgrade card you own that isn’t on a machine yet, with an Attach to a machine button

@@ -10,12 +10,16 @@ import {
 import {
   firestoreCreateRoom,
   firestoreJoinRoom,
+  firestoreLeaveGame,
+  firestorePurgeStaleData,
   firestoreSendAction,
   firestoreSubscribeRoom,
 } from '@/lib/firestoreClientStore';
 import {
   localCreateRoom,
   localJoinRoom,
+  localLeaveGame,
+  localPurgeStaleRooms,
   localSendAction,
   localSubscribeRoom,
 } from '@/lib/browserLocalStore';
@@ -61,6 +65,8 @@ export function useGameRoom() {
             setMode('firebase');
             if (savedRoom) setRoomId(savedRoom);
             setReady(true);
+            const client = getFirebaseClient();
+            if (client) void firestorePurgeStaleData(client.db);
             return;
           }
         } catch {
@@ -70,6 +76,7 @@ export function useGameRoom() {
       if (!cancelled) {
         setPlayerId(getOrCreateTabPlayerId());
         setMode('local');
+        localPurgeStaleRooms();
         if (savedRoom) setRoomId(savedRoom);
         setReady(true);
       }
@@ -209,12 +216,25 @@ export function useGameRoom() {
     [roomId, playerId, mode]
   );
 
-  const leaveRoom = useCallback(() => {
+  const leaveRoom = useCallback(async () => {
+    const currentRoom = roomId;
+    const currentPlayer = playerId;
+    // Leave the UI immediately, then tell the room (others keep playing)
     window.sessionStorage.removeItem('scf_room_id');
     setRoomId(null);
     setView(null);
     setError(null);
-  }, []);
+    if (!currentRoom || !currentPlayer) return;
+    try {
+      if (mode === 'firebase' && getFirebaseClient()) {
+        await firestoreLeaveGame(getFirebaseClient()!.db, currentRoom, currentPlayer);
+      } else {
+        localLeaveGame(currentRoom, currentPlayer);
+      }
+    } catch {
+      // best-effort; stale data is purged automatically
+    }
+  }, [roomId, playerId, mode]);
 
   return {
     playerId,
