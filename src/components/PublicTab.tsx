@@ -10,6 +10,7 @@ import {
 } from '@/engine';
 import { OrderTicket } from './BoardTickets';
 import { EventGantt } from './EventGantt';
+import { ProductionChart } from './ProductionChart';
 
 interface PublicTabProps {
   view: ClientGameView;
@@ -181,6 +182,18 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
             );
           })}
         </div>
+      </section>
+
+      {/* Production flow diagram */}
+      <section
+        className="scf-zone flex flex-col gap-3"
+        style={{
+          background: 'color-mix(in srgb, var(--card) 86%, transparent)',
+          borderColor: 'var(--rule)',
+        }}
+      >
+        <h2 className="font-display text-xl font-bold">Production flow</h2>
+        <ProductionChart />
       </section>
     </div>
   );
