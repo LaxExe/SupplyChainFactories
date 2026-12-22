@@ -10,7 +10,7 @@ import { GameDock } from '@/components/GameDock';
 import { FactoryTab } from '@/components/FactoryTab';
 import { PublicTab } from '@/components/PublicTab';
 import { MarketTab } from '@/components/MarketTab';
-import { ContractsTab } from '@/components/ContractsTab';
+import { TradeTab } from '@/components/TradeTab';
 import { RevealScreen } from '@/components/RevealScreen';
 import { GameOverScreen } from '@/components/GameOverScreen';
 import { SceneBackdrop } from '@/components/SceneBackdrop';
@@ -55,7 +55,7 @@ export default function HomePage() {
   const confirmLeaveGame = () => {
     if (
       window.confirm(
-        "Leave this game? You can't rejoin. Your contracts will end and the others will keep playing."
+        "Leave this game? You can't rejoin. Your talks will end and the others will keep playing."
       )
     ) {
       void leaveRoom();
@@ -206,7 +206,7 @@ export default function HomePage() {
             <MarketTab view={view} busy={busy} onAction={sendAction} />
           )}
           {tab === 'contracts' && (
-            <ContractsTab view={view} busy={busy} onAction={sendAction} />
+            <TradeTab view={view} busy={busy} onAction={sendAction} />
           )}
         </main>
       </div>

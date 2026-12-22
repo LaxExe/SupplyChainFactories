@@ -71,7 +71,7 @@ export function GameHeader({
             [
               { id: 'factory', label: 'Factory' },
               { id: 'public', label: 'Public' },
-              { id: 'contracts', label: 'Contracts' },
+              { id: 'contracts', label: 'Trade' },
             ] as const
           ).map((t) => (
             <button

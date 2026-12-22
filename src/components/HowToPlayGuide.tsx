@@ -185,11 +185,11 @@ export function HowToPlayGuide({ onScrollToPlay }: { onScrollToPlay?: () => void
             </li>
             <li className="rounded-lg border border-[var(--rule)] bg-[var(--table)] px-3.5 py-2.5">
               <span className="font-display font-bold">2. Reveal.</span> Results show in order:
-              new deals are signed, then orders are filled, then cards are bought.
+              accepted trades happen, then orders are filled, then cards are bought.
             </li>
             <li className="rounded-lg border border-[var(--rule)] bg-[var(--table)] px-3.5 py-2.5">
               <span className="font-display font-bold">3. Day.</span> Your factory runs by itself:
-              mines dig, machines make goods, deals deliver, and everyone receives a random{' '}
+              mines dig, machines make goods, and everyone receives a random{' '}
               <strong>+$20–$60</strong> daily payout. Next night opens with a report.
             </li>
           </ol>
@@ -397,7 +397,7 @@ export function HowToPlayGuide({ onScrollToPlay }: { onScrollToPlay?: () => void
         </div>
       </div>
 
-      {/* 7. Vendor & Deals (with real Supply contract card) */}
+      {/* 7. Vendor & Trading */}
       <div id="htp-deals" className="grid grid-cols-1 lg:grid-cols-12 gap-4 scroll-mt-6">
         <div className="scf-zone scf-zone-vendor p-5 lg:col-span-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -427,45 +427,38 @@ export function HowToPlayGuide({ onScrollToPlay }: { onScrollToPlay?: () => void
               <h3 className="font-display text-lg font-bold" style={{ color: 'var(--ctr-accent)' }}>
                 Deals with other players
               </h3>
-              <span className="scf-badge scf-badge-contract">Anonymous · max 3</span>
+              <span className="scf-badge scf-badge-contract">Anonymous · 3 talks</span>
             </div>
             <p className="text-[13px] leading-relaxed">
-              Four kinds of anonymous deals (you never know who is on the other side):
+              Buy and sell materials with other players. You never find out who is on the other side.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[13px]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[13px]">
               <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] px-2.5 py-1.5">
-                <strong>Supply:</strong> material/day for cash/day
+                <strong>Your offers:</strong> you start selling the 2 raw materials you mine and buying the other 2. Add or remove any.
               </div>
               <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] px-2.5 py-1.5">
-                <strong>Swap:</strong> material/day for material/day
+                <strong>I&apos;m interested:</strong> press it on someone&apos;s offer and name an amount and price.
               </div>
               <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] px-2.5 py-1.5">
-                <strong>Loan:</strong> cash now, more back later
-              </div>
-              <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] px-2.5 py-1.5">
-                <strong>IOU:</strong> pay now, goods later
+                <strong>One price a night:</strong> the other side accepts, sends a new price, or walks away.
               </div>
             </div>
             <p className="text-[13px] leading-relaxed">
-              <strong>Two nights:</strong> night 1 post anonymously &amp; others send offers as-is
-              or changed (only you see them); night 2 accept the best offer or none. Deals deliver
-              automatically each day.
-            </p>
-            <p className="text-[13px] leading-relaxed">
-              <strong>Fees:</strong> failing to deliver/pay or cancelling pays the fee × days left,
-              even below $0. While below $0, you can’t buy anything.
+              <strong>Accepted?</strong> Goods and cash swap at that night&apos;s reveal. If someone is
+              short, nothing happens. No fees, and up to 3 talks at a time.
             </p>
           </div>
 
           <div className="shrink-0 mx-auto sm:mx-0">
             <GameCard
-              topLeft="Supply"
+              topLeft="Someone is selling"
               markKind="contract"
-              art="supply"
-              name="Supply"
-              rule="Selling 3 coal a day, $33 a day, fee $10"
-              footerLeft="Market"
-              footerRight="4 days"
+              materialId="coal"
+              art="coal"
+              name="Coal"
+              rule="Press I'm interested to name your price."
+              footerLeft="Raw"
+              footerRight="$10 each"
             />
           </div>
         </div>
@@ -518,7 +511,7 @@ export function HowToPlayGuide({ onScrollToPlay }: { onScrollToPlay?: () => void
               <div className="rounded-lg border border-dashed border-[var(--rule)] bg-[var(--card)] p-3">
                 <div className="font-display font-bold mb-1">Secret</div>
                 <p className="text-[var(--muted)] leading-snug">
-                  Stock, which machines you own, private order, deals, and tonight’s picks until
+                  Stock, which machines you own, private order, talks, and tonight’s picks until
                   reveal.
                 </p>
               </div>

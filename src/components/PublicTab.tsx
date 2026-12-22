@@ -3,15 +3,15 @@
 import React from 'react';
 import {
   COMPANIES,
+  MATERIAL_META,
   ORDER_BY_ID,
   hasEnoughGoods,
   type ClientGameView,
   type GameAction,
 } from '@/engine';
-import { formatContractTerms } from '@/lib/formatters';
 import { OrderGameCard } from './BoardTickets';
 import { EventGantt } from './EventGantt';
-import { CardWithControls, EmptyCardSlot, GameCard } from './GameCard';
+import { EmptyCardSlot } from './GameCard';
 import { ProductionChart } from './ProductionChart';
 import { ContractEmptyArt } from './SceneBackdrop';
 
@@ -30,10 +30,13 @@ const COMPANY_COLORS: Record<string, string> = {
 };
 
 export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabProps) {
-  const { room, me, posts } = view;
+  const { room, me, tradeOffers } = view;
   const rushBonus = room.currentEvent?.cardId === 'rush_orders' ? 1 : 0;
-  const marketPosts = posts.filter((p) => !p.isMine && !p.declinedByMe);
-  const myOpenPostsCount = posts.filter((p) => p.isMine).length;
+  const othersSelling = tradeOffers.filter((o) => !o.isMine && o.side === 'sell');
+  const othersBuying = tradeOffers.filter((o) => !o.isMine && o.side === 'buy');
+  const talksMyTurn = me.talks.filter((t) => t.canAnswer).length;
+  const listNames = (list: typeof tradeOffers) =>
+    Array.from(new Set(list.map((o) => MATERIAL_META[o.material].name))).join(', ') || 'nothing';
 
   return (
     <div className="flex flex-col gap-6 pt-2">
@@ -190,83 +193,38 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
 
         <section className="scf-zone scf-zone-contract xl:col-span-6 flex flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ctr-accent)' }}>
-                Public market contracts
-              </h2>
-              <span className="scf-badge scf-badge-contract">
-                {marketPosts.length} available
-              </span>
-              {myOpenPostsCount > 0 && (
-                <span className="scf-badge scf-badge-contract">
-                  Your posts: {myOpenPostsCount}
-                </span>
-              )}
-            </div>
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ctr-accent)' }}>
+              Trade with players
+            </h2>
             {onOpenContracts && (
-              <button
-                type="button"
-                className="scf-btn scf-btn-sm"
-                onClick={onOpenContracts}
-              >
-                Open Contracts →
+              <button type="button" className="scf-btn scf-btn-sm" onClick={onOpenContracts}>
+                Open Trade →
               </button>
             )}
           </div>
-
-          {marketPosts.length === 0 ? (
-            <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
-              <ContractEmptyArt kind="market" />
-              <p className="text-[14px]">No open contracts right now.</p>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-4 items-start">
-              {marketPosts.map((post) => {
-                const info = formatContractTerms(post.terms, post.posterSide, 'viewer');
-                const sent = me.sentOffers.find(
-                  (o) => o.postId === post.id && o.status === 'pending'
-                );
-                const footerDays =
-                  post.terms.kind === 'supply' || post.terms.kind === 'swap'
-                    ? `${post.terms.days} days`
-                    : `${post.terms.dueDays} days`;
-
-                return (
-                  <CardWithControls
-                    key={post.id}
-                    card={
-                      <GameCard
-                        topLeft={info.topLine}
-                        markKind="contract"
-                        art={info.art}
-                        name={info.name}
-                        rule={info.rule}
-                        footerLeft="Market"
-                        footerRight={footerDays}
-                        picked={Boolean(sent)}
-                        onClick={onOpenContracts}
-                      />
-                    }
-                    controls={
-                      sent ? (
-                        <span className="text-[13px] font-semibold" style={{ color: 'var(--ctr-accent)' }}>
-                          Offer sent
-                        </span>
-                      ) : onOpenContracts ? (
-                        <button
-                          type="button"
-                          className="scf-btn scf-btn-sm w-full"
-                          onClick={onOpenContracts}
-                        >
-                          Make offer →
-                        </button>
-                      ) : null
-                    }
-                  />
-                );
-              })}
-            </div>
+          {talksMyTurn > 0 && (
+            <button
+              type="button"
+              className="scf-btn scf-btn-primary scf-btn-sm self-start"
+              onClick={onOpenContracts}
+            >
+              {talksMyTurn} talk{talksMyTurn === 1 ? '' : 's'} waiting for your answer
+            </button>
           )}
+          <div className="flex items-start gap-4" style={{ color: 'var(--ctr-accent)' }}>
+            <ContractEmptyArt kind="market" />
+            <div className="flex flex-col gap-1.5 text-[14px]">
+              <p>
+                <strong>Others are selling:</strong> {listNames(othersSelling)}
+              </p>
+              <p>
+                <strong>Others are buying:</strong> {listNames(othersBuying)}
+              </p>
+              <p className="text-[13px]">
+                Press <strong>I&apos;m interested</strong> on the Trade tab to name a price. Trades are anonymous.
+              </p>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -287,8 +245,7 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
           vendorRawPrice={me.vendorRawPrice}
           vendorClosed={room.vendorPrices.vendorClosed}
           vendorRemaining={Math.max(0, me.vendorBuyLimit - me.vendorBuysTonight)}
-          myContracts={me.myContracts}
-          marketPosts={marketPosts}
+          sellingMaterials={othersSelling.map((o) => o.material)}
         />
       </section>
     </div>

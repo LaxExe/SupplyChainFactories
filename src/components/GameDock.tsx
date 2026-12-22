@@ -135,7 +135,7 @@ export function GameDock({
                 { id: 'public', label: 'Public' },
                 { id: 'factory', label: 'Factory' },
                 { id: 'market', label: 'Market' },
-                { id: 'contracts', label: 'Contracts' },
+                { id: 'contracts', label: 'Trade' },
               ] as const
             ).map((t) => (
               <button

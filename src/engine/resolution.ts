@@ -14,15 +14,12 @@ import {
 import {
   addGoods,
   calculateOrderCashBonus,
-  countActiveSignedContracts,
   getCardPickPrice,
-  getContractParties,
   getEffectiveMachineCard,
   getEffectiveMineOutputs,
   getFirstFreeSlot,
   getMachineMaxRuns,
   getMachineRunInputs,
-  getMaxSignedContracts,
   getProtectedGoodsForDay,
   getReservedCash,
   getReservedGoods,
@@ -43,7 +40,6 @@ import type {
   PlayerStanding,
   RevealContender,
   RevealEventItem,
-  SignedContract,
 } from './types';
 
 function drawSmallOrder(state: CanonicalGameState): number | null {
@@ -155,6 +151,8 @@ function computeStandings(
 export function resolveRevealAndDay(state: CanonicalGameState): void {
   const round = state.round;
   state.phase = 'reveal';
+  state.tradeOffers ??= [];
+  state.talks ??= [];
 
   // Snapshot points at start of reveal for ALL tiebreaks in this reveal
   const startPoints: Record<string, number> = {};
@@ -168,138 +166,60 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
     .filter((p) => !p.removed);
 
   // =========================================================================
-  // REVEAL STEP 1: Contracts (accepted offers become signed contracts)
+  // REVEAL STEP 1: Trades accepted tonight are carried out, in the order accepted
   // =========================================================================
-  const postsToAccept = state.posts.filter(
-    (p) => p.status === 'open' && p.acceptedOfferId !== null
-  );
+  const acceptedTalks = state.talks
+    .filter((t) => t.status === 'accepted')
+    .sort((a, b) => (a.acceptOrder ?? 0) - (b.acceptOrder ?? 0));
 
-  for (const post of postsToAccept) {
-    const offer = state.offers.find((o) => o.id === post.acceptedOfferId);
-    const poster = state.players[post.posterUid];
-    if (!offer || !poster || poster.removed) {
-      post.status = 'expired';
-      post.acceptedOfferId = null;
+  for (const talk of acceptedTalks) {
+    const seller = state.players[talk.sellerUid];
+    const buyer = state.players[talk.buyerUid];
+    const deal = talk.proposals[talk.proposals.length - 1];
+    const matName = MATERIAL_META[talk.material].name.toLowerCase();
+    if (!seller || !buyer || seller.removed || buyer.removed || !deal) {
+      talk.status = 'ended';
+      talk.endReason = 'The other player left';
       continue;
     }
-    const offerer = state.players[offer.offererUid];
-    if (!offerer || offerer.removed || offer.status !== 'pending') {
-      if (offer) offer.status = 'void';
-      post.status = 'expired';
-      post.acceptedOfferId = null;
+    const sellerHas = seller.stock[talk.material] - getReservedGoods(state, seller)[talk.material];
+    const buyerHas = buyer.cash - getReservedCash(state, buyer);
+    if (sellerHas < deal.qty || buyerHas < deal.price) {
+      talk.status = 'failed';
+      talk.endReason = sellerHas < deal.qty ? 'The seller was short on goods' : 'The buyer was short on cash';
+      revealItems.push({
+        id: `rev_${state.nextId++}`,
+        kind: 'trade',
+        title: 'A trade fell through',
+        summary: `A trade of ${deal.qty} ${matName} didn't happen. Nothing moved.`,
+        contenders: [],
+        coinFlipUsed: false,
+      });
       continue;
     }
-
-    // Check signed contract limits for both sides
-    if (
-      countActiveSignedContracts(state, poster.uid) >= getMaxSignedContracts(poster) ||
-      countActiveSignedContracts(state, offerer.uid) >= getMaxSignedContracts(offerer)
-    ) {
-      offer.status = 'void';
-      post.status = 'expired';
-      post.acceptedOfferId = null;
-      continue;
-    }
-
-    // Check up-front payments for Loans and IOUs against unreserved cash & goods
-    let canSign = true;
-    if (offer.terms.kind === 'loan') {
-      const lender = post.posterSide === 'lender' ? poster : offerer;
-      const borrower = post.posterSide === 'lender' ? offerer : poster;
-      const availableCash = lender.cash - getReservedCash(state, lender);
-      if (availableCash < offer.terms.principal) {
-        canSign = false;
-      } else {
-        lender.cash -= offer.terms.principal;
-        borrower.cash += offer.terms.principal;
-      }
-    } else if (offer.terms.kind === 'iou') {
-      const giver = post.posterSide === 'giver' ? poster : offerer;
-      const debtor = post.posterSide === 'giver' ? offerer : poster;
-      if (offer.terms.upfrontKind === 'cash') {
-        const availableCash = giver.cash - getReservedCash(state, giver);
-        if (availableCash < offer.terms.upfrontCash) {
-          canSign = false;
-        } else {
-          giver.cash -= offer.terms.upfrontCash;
-          debtor.cash += offer.terms.upfrontCash;
-        }
-      } else {
-        const mat = offer.terms.upfrontMaterial;
-        const qty = offer.terms.upfrontQty;
-        const reserved = getReservedGoods(state, giver);
-        if (!mat || giver.stock[mat] - reserved[mat] < qty) {
-          canSign = false;
-        } else {
-          giver.stock[mat] -= qty;
-          debtor.stock[mat] += qty;
-        }
-      }
-    }
-
-    if (!canSign) {
-      offer.status = 'void';
-      post.status = 'expired';
-      post.acceptedOfferId = null;
-      continue;
-    }
-
-    const contractType = offer.terms.kind;
-    const contract: SignedContract = {
-      id: `c_${state.nextId++}`,
-      signOrder: state.nextSignOrder++,
-      type: contractType,
-      posterUid: poster.uid,
-      offererUid: offerer.uid,
-      posterSide: post.posterSide,
-      terms: { ...offer.terms },
-      signedRound: round,
-      daysLeft:
-        offer.terms.kind === 'supply' || offer.terms.kind === 'swap'
-          ? offer.terms.days
-          : 0,
-      dueDay:
-        offer.terms.kind === 'loan' || offer.terms.kind === 'iou'
-          ? round + offer.terms.dueDays - 1
-          : null,
-      status: 'active',
-      endReason: null,
-      pendingRateChange: null,
-    };
-    state.contracts.push(contract);
-    offer.status = 'accepted';
-    post.status = 'closed';
-
-    // Expire all other offers on this post
-    for (const otherOffer of state.offers) {
-      if (
-        otherOffer.postId === post.id &&
-        otherOffer.id !== offer.id &&
-        otherOffer.status === 'pending'
-      ) {
-        otherOffer.status = 'expired';
-      }
-    }
-
+    seller.stock[talk.material] -= deal.qty;
+    buyer.stock[talk.material] += deal.qty;
+    seller.cash += deal.price;
+    buyer.cash -= deal.price;
+    talk.status = 'traded';
+    talk.endReason = null;
     revealItems.push({
       id: `rev_${state.nextId++}`,
-      kind: 'contract',
-      title: `Signed ${contractType.toUpperCase()} contract`,
-      summary: 'An anonymous deal was signed and takes effect today.',
+      kind: 'trade',
+      title: `Trade: ${deal.qty} ${matName}`,
+      summary: `Two players traded ${deal.qty} ${matName} for $${deal.price}.`,
       contenders: [],
       coinFlipUsed: false,
     });
   }
 
-  // Expire posts whose expiresRound <= round (end of night n+1 reveal)
-  for (const post of state.posts) {
-    if (post.status === 'open' && post.expiresRound <= round) {
-      post.status = 'expired';
-      for (const offer of state.offers) {
-        if (offer.postId === post.id && offer.status === 'pending') {
-          offer.status = 'expired';
-        }
-      }
+  // Talks end if the player whose turn it is hasn't answered for 2 nights
+  for (const talk of state.talks) {
+    if (talk.status !== 'open') continue;
+    const latest = talk.proposals[talk.proposals.length - 1];
+    if (latest && latest.visibleAtRound <= round - (GAME_CONSTANTS.TALK_EXPIRE_NIGHTS - 1)) {
+      talk.status = 'expired';
+      talk.endReason = 'No answer for 2 nights';
     }
   }
 
@@ -692,36 +612,10 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
   // =========================================================================
   if (round >= GAME_CONSTANTS.ROUNDS) {
     const debtSettledByUid: Record<string, number> = {};
-    for (const contract of state.contracts) {
-      if (contract.status !== 'active') continue;
-      if (contract.terms.kind === 'loan') {
-        const parties = getContractParties(contract);
-        const borrower = state.players[parties.borrowerUid!];
-        const lender = state.players[parties.lenderUid!];
-        if (borrower && lender) {
-          borrower.cash -= contract.terms.repayment;
-          lender.cash += contract.terms.repayment;
-          debtSettledByUid[borrower.uid] =
-            (debtSettledByUid[borrower.uid] ?? 0) + contract.terms.repayment;
-        }
-        contract.status = 'settled';
-        contract.endReason = 'Settled in cash at game end';
-      } else if (contract.terms.kind === 'iou') {
-        const parties = getContractParties(contract);
-        const debtor = state.players[parties.debtorUid!];
-        const giver = state.players[parties.giverUid!];
-        const fullValue =
-          contract.terms.owedQty * MATERIAL_META[contract.terms.owedMaterial].value;
-        if (debtor && giver) {
-          debtor.cash -= fullValue;
-          giver.cash += fullValue;
-          debtSettledByUid[debtor.uid] =
-            (debtSettledByUid[debtor.uid] ?? 0) + fullValue;
-        }
-        contract.status = 'settled';
-        contract.endReason = 'Settled in cash at game end';
-      } else {
-        contract.status = 'ended';
+    for (const talk of state.talks) {
+      if (talk.status === 'open' || talk.status === 'accepted') {
+        talk.status = 'ended';
+        talk.endReason = 'The game ended';
       }
     }
 
@@ -747,7 +641,7 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
       round,
       minesAdded: {},
       machineRuns: [],
-      contractEvents: [],
+      tradeEvents: [],
       deliveredItems: [],
     };
   }
@@ -806,201 +700,6 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
             outputsAdded: totalOut,
           });
         }
-      }
-    }
-  }
-
-  // Day Step 3: Contracts ship and pay (in order signed)
-  const activeContracts = [...state.contracts]
-    .filter((c) => c.status === 'active')
-    .sort((a, b) => a.signOrder - b.signOrder);
-
-  for (const contract of activeContracts) {
-    const parties = getContractParties(contract);
-
-    if (contract.terms.kind === 'supply') {
-      const seller = state.players[parties.sellerUid!];
-      const buyer = state.players[parties.buyerUid!];
-      if (!seller || !buyer || seller.removed || buyer.removed) {
-        contract.status = 'ended';
-        continue;
-      }
-      const { material, qtyPerDay, pricePerDay, feePerDayLeft } = contract.terms;
-      const sellerOk = seller.stock[material] >= qtyPerDay;
-      const buyerOk = buyer.cash >= pricePerDay;
-
-      if (sellerOk && buyerOk) {
-        seller.stock[material] -= qtyPerDay;
-        buyer.stock[material] += qtyPerDay;
-        buyer.cash -= pricePerDay;
-        seller.cash += pricePerDay;
-        reports[seller.uid]?.contractEvents.push(
-          `Shipped ${qtyPerDay} ${MATERIAL_META[material].name.toLowerCase()} (+$${pricePerDay})`
-        );
-        reports[buyer.uid]?.contractEvents.push(
-          `Received ${qtyPerDay} ${MATERIAL_META[material].name.toLowerCase()} (-$${pricePerDay})`
-        );
-      } else if (!sellerOk && buyerOk) {
-        const fee = feePerDayLeft * contract.daysLeft;
-        seller.cash -= fee;
-        buyer.cash += fee;
-        contract.status = 'ended';
-        contract.endReason = 'Seller short on goods';
-        reports[seller.uid]?.contractEvents.push(
-          `Missed supply delivery; paid $${fee} fee. Contract ended.`
-        );
-        reports[buyer.uid]?.contractEvents.push(
-          `Partner missed supply delivery; received $${fee} fee. Contract ended.`
-        );
-      } else if (sellerOk && !buyerOk) {
-        const fee = feePerDayLeft * contract.daysLeft;
-        buyer.cash -= fee;
-        seller.cash += fee;
-        contract.status = 'ended';
-        contract.endReason = 'Buyer short on cash';
-        reports[buyer.uid]?.contractEvents.push(
-          `Short on cash for supply; paid $${fee} fee. Contract ended.`
-        );
-        reports[seller.uid]?.contractEvents.push(
-          `Partner short on cash; received $${fee} fee. Contract ended.`
-        );
-      } else {
-        contract.status = 'ended';
-        contract.endReason = 'Both sides short';
-        reports[seller.uid]?.contractEvents.push(
-          'Supply contract ended (both sides short; no fee).'
-        );
-        reports[buyer.uid]?.contractEvents.push(
-          'Supply contract ended (both sides short; no fee).'
-        );
-      }
-    } else if (contract.terms.kind === 'swap') {
-      const sideA = state.players[parties.sideAUid!];
-      const sideB = state.players[parties.sideBUid!];
-      if (!sideA || !sideB || sideA.removed || sideB.removed) {
-        contract.status = 'ended';
-        continue;
-      }
-      const { posterMaterial, posterQtyPerDay, otherMaterial, otherQtyPerDay, feePerDayLeft } =
-        contract.terms;
-      const aOk = sideA.stock[posterMaterial] >= posterQtyPerDay;
-      const bOk = sideB.stock[otherMaterial] >= otherQtyPerDay;
-
-      if (aOk && bOk) {
-        sideA.stock[posterMaterial] -= posterQtyPerDay;
-        sideB.stock[posterMaterial] += posterQtyPerDay;
-        sideB.stock[otherMaterial] -= otherQtyPerDay;
-        sideA.stock[otherMaterial] += otherQtyPerDay;
-        reports[sideA.uid]?.contractEvents.push(
-          `Swapped ${posterQtyPerDay} ${MATERIAL_META[posterMaterial].name.toLowerCase()} for ${otherQtyPerDay} ${MATERIAL_META[otherMaterial].name.toLowerCase()}`
-        );
-        reports[sideB.uid]?.contractEvents.push(
-          `Swapped ${otherQtyPerDay} ${MATERIAL_META[otherMaterial].name.toLowerCase()} for ${posterQtyPerDay} ${MATERIAL_META[posterMaterial].name.toLowerCase()}`
-        );
-      } else if (!aOk && bOk) {
-        const fee = feePerDayLeft * contract.daysLeft;
-        sideA.cash -= fee;
-        sideB.cash += fee;
-        contract.status = 'ended';
-        contract.endReason = 'Side short on goods';
-        reports[sideA.uid]?.contractEvents.push(
-          `Missed swap delivery; paid $${fee} fee. Contract ended.`
-        );
-        reports[sideB.uid]?.contractEvents.push(
-          `Partner missed swap delivery; received $${fee} fee. Contract ended.`
-        );
-      } else if (aOk && !bOk) {
-        const fee = feePerDayLeft * contract.daysLeft;
-        sideB.cash -= fee;
-        sideA.cash += fee;
-        contract.status = 'ended';
-        contract.endReason = 'Side short on goods';
-        reports[sideB.uid]?.contractEvents.push(
-          `Missed swap delivery; paid $${fee} fee. Contract ended.`
-        );
-        reports[sideA.uid]?.contractEvents.push(
-          `Partner missed swap delivery; received $${fee} fee. Contract ended.`
-        );
-      } else {
-        contract.status = 'ended';
-        contract.endReason = 'Both sides short';
-        reports[sideA.uid]?.contractEvents.push(
-          'Swap contract ended (both sides short; no fee).'
-        );
-        reports[sideB.uid]?.contractEvents.push(
-          'Swap contract ended (both sides short; no fee).'
-        );
-      }
-    } else if (contract.terms.kind === 'loan') {
-      if (contract.dueDay !== null && contract.dueDay <= round) {
-        const borrower = state.players[parties.borrowerUid!];
-        const lender = state.players[parties.lenderUid!];
-        if (!borrower || !lender || borrower.removed || lender.removed) {
-          contract.status = 'ended';
-          continue;
-        }
-        if (borrower.cash >= contract.terms.repayment) {
-          borrower.cash -= contract.terms.repayment;
-          lender.cash += contract.terms.repayment;
-          contract.status = 'settled';
-          reports[borrower.uid]?.contractEvents.push(
-            `Repaid loan of $${contract.terms.repayment}.`
-          );
-          reports[lender.uid]?.contractEvents.push(
-            `Received loan repayment of $${contract.terms.repayment}.`
-          );
-        } else {
-          borrower.cash -= contract.terms.lateFeePerDay;
-          lender.cash += contract.terms.lateFeePerDay;
-          reports[borrower.uid]?.contractEvents.push(
-            `Loan overdue; paid $${contract.terms.lateFeePerDay} late fee.`
-          );
-          reports[lender.uid]?.contractEvents.push(
-            `Loan overdue; received $${contract.terms.lateFeePerDay} late fee.`
-          );
-        }
-      }
-    } else if (contract.terms.kind === 'iou') {
-      if (contract.dueDay !== null && contract.dueDay <= round) {
-        const debtor = state.players[parties.debtorUid!];
-        const giver = state.players[parties.giverUid!];
-        if (!debtor || !giver || debtor.removed || giver.removed) {
-          contract.status = 'ended';
-          continue;
-        }
-        const { owedMaterial, owedQty, lateFeePerDay } = contract.terms;
-        if (debtor.stock[owedMaterial] >= owedQty) {
-          debtor.stock[owedMaterial] -= owedQty;
-          giver.stock[owedMaterial] += owedQty;
-          contract.status = 'settled';
-          reports[debtor.uid]?.contractEvents.push(
-            `Settled IOU: sent ${owedQty} ${MATERIAL_META[owedMaterial].name.toLowerCase()}.`
-          );
-          reports[giver.uid]?.contractEvents.push(
-            `IOU settled: received ${owedQty} ${MATERIAL_META[owedMaterial].name.toLowerCase()}.`
-          );
-        } else {
-          debtor.cash -= lateFeePerDay;
-          giver.cash += lateFeePerDay;
-          reports[debtor.uid]?.contractEvents.push(
-            `IOU overdue; paid $${lateFeePerDay} late fee.`
-          );
-          reports[giver.uid]?.contractEvents.push(
-            `IOU overdue; received $${lateFeePerDay} late fee.`
-          );
-        }
-      }
-    }
-  }
-
-  // Day Step 4: Contract days left go down by 1. Contracts at 0 end.
-  for (const contract of state.contracts) {
-    if (contract.status === 'active' && (contract.type === 'supply' || contract.type === 'swap')) {
-      contract.daysLeft -= 1;
-      if (contract.daysLeft <= 0) {
-        contract.daysLeft = 0;
-        contract.status = 'ended';
-        contract.endReason = 'Completed';
       }
     }
   }

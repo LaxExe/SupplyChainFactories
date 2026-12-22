@@ -69,68 +69,6 @@ describe('Production (§5)', () => {
     expect(p1.stock.copper_ore).toBe(0);
   });
 
-  it('protects goods needed for contract shipments while allowing day output to ship', () => {
-    const state = makePlayingState();
-    const p1 = state.players.u1;
-    const p2 = state.players.u2;
-    p1.mines = { iron_ore: 0, coal: 0, bauxite: 0, copper_ore: 0 };
-    p1.stock = {
-      iron_ore: 0,
-      coal: 0,
-      bauxite: 0,
-      copper_ore: 2,
-      steel: 1, // Protected for supply contract!
-      aluminum: 0,
-      bronze: 0,
-      motor_parts: 0,
-      cable: 0,
-      alloy: 0,
-    };
-    p1.machines = [
-      {
-        instanceId: 'wire',
-        cardId: 17, // needs 1 steel + 2 copper ore -> 1 cable
-        isStarter: false,
-        slot: 1,
-        runSetting: 'once',
-        attachedUpgrade: null,
-        leanInput: null,
-        retoolRecipe: null,
-      },
-    ];
-    p2.cash = 100;
-    state.contracts.push({
-      id: 'c1',
-      signOrder: 1,
-      type: 'supply',
-      posterUid: 'u1',
-      offererUid: 'u2',
-      posterSide: 'seller',
-      terms: {
-        kind: 'supply',
-        material: 'steel',
-        qtyPerDay: 1,
-        pricePerDay: 40,
-        days: 2,
-        feePerDayLeft: 10,
-      },
-      signedRound: 1,
-      daysLeft: 2,
-      dueDay: null,
-      status: 'active',
-      endReason: null,
-      pendingRateChange: null,
-    });
-
-    resolveRevealAndDay(state);
-    // Wire drawer must NOT consume the protected 1 steel
-    expect(p1.stock.cable).toBe(0);
-    // Contract succeeds using the protected steel
-    expect(p1.stock.steel).toBe(0);
-    expect(p2.stock.steel).toBeGreaterThanOrEqual(1);
-    expect(p1.cash).toBe(100 + 40 + (p1.lastDayReport?.stipendAdded ?? 0)); // 100 + $40 contract + shared daily stipend
-  });
-
   it('applies Lean design (first run only), Overdrive, Power cut, and Cheap power', () => {
     const state = makePlayingState();
     const p1 = state.players.u1;

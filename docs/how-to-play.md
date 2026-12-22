@@ -106,20 +106,24 @@ The vendor is a shop that trades with you instantly at night.
 
 It’s useful for filling a gap, but making your own goods is cheaper.
 
-## Deals with other players
+## Trading with other players
 
-You can make deals to trade materials or cash. Deals are anonymous: you never find out who is on the other side. There are four kinds:
+You can buy and sell materials with other players. Trades are anonymous: you never find out who is on the other side.
 
-- **Supply:** one side sends a material every day and the other pays cash every day.
-- **Swap:** both sides send each other a material every day.
-- **Loan:** one side lends cash now and gets more back later.
-- **IOU:** one side pays now and the other delivers goods later.
+**Your offers.** Every player has a short public list of what they're buying and selling, with no prices. At the start, your company is set to:
 
-**Making a deal takes two nights.** On the first night, you post a deal and everyone else sees it without your name. They can make an offer as is or with changed numbers, and only you see the offers. On the next night, you accept the offer you like best, or none.
+- **Sell** the 2 raw materials you mine.
+- **Buy** the 2 raw materials you don't mine.
 
-**Deals deliver by themselves** at the end of each day. You can have up to 3 deals at a time.
+At night you can remove any offer or add a new one, for any material. Everyone sees every offer, without names.
 
-**Every deal has a fee.** If one side can’t deliver or can’t pay, or wants to cancel, they pay the other side the fee for each day that was left. Fees are always paid, even if your cash goes below $0. While your cash is below $0, you can’t buy anything.
+**Making a trade.**
+
+1. **I'm interested.** On an offer you want, press **I'm interested** and name an amount and a price, for example 3 coal for $36. This opens a private talk.
+2. **One price a night.** Each night, the other side can **accept**, send back a **new price**, or **walk away**. Then it's your turn the next night.
+3. **Trade.** When one side accepts, the goods and cash swap at that night's reveal. If the seller doesn't have the goods or the buyer doesn't have the cash, nothing happens.
+
+Each trade happens once and the offer stays up. There are no fees. You can have up to 3 talks going at a time.
 
 ## Events
 

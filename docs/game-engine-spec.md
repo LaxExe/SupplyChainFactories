@@ -19,7 +19,7 @@ SupplyChainFactories is an online strategy game for 3–4 players. Each player r
 | --- | --- |
 | Round n | Night n followed by day n, for n = 1 to 15 |
 | Order | A card that scores points and pays cash when filled. Public orders are shared; each player has one private order |
-| Contract | A deal between two players. Contracts never score points |
+| Trade | A one-time sale of a material between two players. Trades never score points |
 | Card pick | The one machine card, upgrade card or deed a player can buy each night |
 | Stock | All materials a player owns. There is no storage limit |
 | Slot | A place for a machine. Each player has 8 |
@@ -44,7 +44,7 @@ There are 10 materials in three tiers.
 - Machines: up to 6 slots (Expansion adds 2); each machine has a card id, a run setting (Off, Once, Twice, or Three times with Overdrive) and at most one attached upgrade
 - Unattached machine upgrades, factory upgrades
 - Private order, deeds bought (0–5)
-- Contracts: open posts, offers sent, signed contracts
+- Trading: buy and sell offers, open talks
 - Tonight’s choices: order pick, card pick, finalized flag
 
 **Shared state**
@@ -97,10 +97,10 @@ Each round n has three phases: night, reveal and day.
 Until they finalize, a player may do any of these, in any order:
 
 - **Vendor (takes effect at once):** buy raw materials or sell anything (section 10.1).
-- **Contracts:** post, make offers, accept an offer on a post from the previous night, cancel, propose or answer rate changes (section 8).
+- **Trading:** add or remove buy and sell offers, press I'm interested on others' offers, and accept, counter or walk away in open talks (section 8).
 - **Factory:** set each machine to Off, Once or Twice (Three times with Overdrive), throw away a machine, attach an unattached upgrade, set Retool frame recipes. Settings persist until changed.
-- **Order pick:** choose one order to fill: a public order or their private order. They must hold all the goods it needs when they finalize. Those goods are reserved: they can’t be sold to the vendor or used for contract payments that night.
-- **Card pick:** choose one machine row card, one upgrade row card or one deed. They must have enough cash for its price when they finalize. The cash is reserved, so vendor purchases and contract payments that night can’t use it.
+- **Order pick:** choose one order to fill: a public order or their private order. They must hold all the goods it needs when they finalize. Those goods are reserved: they can’t be sold to the vendor or used in a trade that night.
+- **Card pick:** choose one machine row card, one upgrade row card or one deed. They must have enough cash for its price when they finalize. The cash is reserved, so vendor purchases and trades that night can’t use it.
 - **Finalize:** locks their choices. They can undo it until the last player finalizes.
 
 The night ends when every connected player has finalized. If a player disconnects, the game waits. The host can remove them (section 10.4).
@@ -109,7 +109,7 @@ The night ends when every connected player has finalized. If a player disconnect
 
 Steps run in this exact order. **Every tiebreak in the reveal uses points as they were at the start of the reveal:** fewer points wins, then a seeded coin flip.
 
-1. **Contracts:** accepted offers become signed contracts (section 8.3). Loans and IOUs pay their up-front part now.
+1. **Trades:** every trade accepted during the night is carried out (section 8.3).
 2. **Orders:** resolve public slots left to right. If one player picked an order, they fill it. If several did, the tiebreak picks the winner and the others keep their goods. Private orders always succeed. Filling removes the goods and adds the cash and points (section 7).
 3. **Card picks:** resolve machine row positions oldest to newest, then upgrade row positions, then deeds. Ties are settled the same way; a loser keeps their cash. Bought machines and upgrades go into a “delivery” area and arrive at the start of night n+1.
 4. **Refill orders** (section 7.4), then **refill both card rows** (section 6.1).
@@ -120,12 +120,10 @@ Steps run in this exact order. **Every tiebreak in the reveal uses points as the
 
 1. **Mines** add their daily output to stock (section 5.1).
 2. **Machines run** (section 5.2).
-3. **Contracts ship and pay** (section 8.5).
-4. **Contract days left** go down by 1. Contracts at 0 days end.
-5. **Events:** if the current event’s last round was n, the next event starts with night n+1 (section 9).
-6. **Delivered cards** from this reveal are added to factories, ready for night n+1.
+3. **Events:** if the current event’s last round was n, the next event starts with night n+1 (section 9).
+4. **Delivered cards** from this reveal are added to factories, ready for night n+1.
 
-Then night n+1 begins. Players see a report of what their mines, machines and contracts did.
+Then night n+1 begins. Players see a report of what their mines and machines did.
 
 ## 5. Production
 
@@ -155,17 +153,13 @@ Players never arrange machines. Each day, the engine runs them in two passes:
 
 Within a pass, each machine does all its runs before the next machine starts.
 
-### 5.4 Protected goods
-
-Before machines run, the engine works out what each player must ship that day for contracts (section 8.5). Those amounts are protected: a machine may only use stock above them. Machines can still add to protected materials, so a shipment can come from that day’s output.
-
-### 5.5 Machine upgrades during production
+### 5.4 Machine upgrades during production
 
 - **Lean design:** on the first run each day, the chosen input needs 1 fewer.
 - **Retool frame:** the machine uses the basic recipe chosen that night.
 - **Premium finish:** no effect on production (section 7.3).
 
-### 5.6 Slots
+### 5.5 Slots
 
 Each player has 6 slots (8 with Expansion). Mine cards take no slot. At night a player can throw away any machine at no cost or refund; its attached upgrade is lost. A player who receives a machine with no free slot can’t finalize until they throw a machine away, which may be the new one.
 
@@ -246,58 +240,32 @@ A player may fill at most 1 order per night (Builders’ week doesn’t change t
 
 New cards are face up from the start of the next night.
 
-## 8. Contracts
+## 8. Trading
 
-Contracts are anonymous deals between two players. Every material can be traded, raw or finished.
+Players can sell materials to each other for cash. Every trade is anonymous and happens once. Any material can be traded, raw or finished.
 
-### 8.1 Types
+### 8.1 Offers
 
-| Type | Terms | When things move |
-| --- | --- | --- |
-| Supply | Seller sends q of one material a day; buyer pays $p a day; length 1–5 days; fee $0–$20 per day left | Every day of the contract |
-| Swap | Each side sends a set amount of one material a day; length 1–5 days; fee $0–$20 per day left | Every day of the contract |
-| Loan | Lender pays $c at signing; borrower repays $r after d days (1–5); late fee $0–$20 per day late | Signing, then the due day |
-| IOU | One side gives cash or goods at signing; the other delivers named goods after d days (1–5); late fee $0–$20 per day late | Signing, then the due day |
+- Each player has a list of offers. An offer is a side (buying or selling) and one material, with no amount or price. At most one buy offer and one sell offer per material.
+- At setup, each player gets four offers: selling each of the two raw materials their company mines, and buying each of the two it doesn't mine.
+- At night, a player can remove any of their offers or add one for any material. Changes show to everyone at once.
+- Everyone sees every offer, without the owner's name.
 
-The poster chooses the type and which side they’re on.
+### 8.2 Talks
 
-### 8.2 Posting and offers (night n)
+- **I'm interested.** On another player's offer, a player presses I'm interested with a first proposal: an amount (1–10 units) and a total price ($0–$500). This opens a talk. On a sell offer the interested player is the buyer; on a buy offer they're the seller.
+- A player can't open a talk on their own offer, or a second talk on the same offer.
+- **Limit:** 3 open talks per player, counting both sides (5 with Trade office).
+- **Turns.** The other player sees the proposal at the start of the next night. On their turn, a player may accept the latest proposal, send a new proposal, or walk away. Either side may walk away at any time.
+- A talk ends if the player whose turn it is gives no answer for 2 nights in a row.
+- **Broker** and the **Fast talks** event: proposals arrive the same night.
 
-- A player may have up to 3 open posts and 5 open offers. All amounts are whole numbers: 1–10 units a day, and $0–$500 for any cash amount.
-- A post is shown to every other player during night n, without the poster’s name.
-- Each other player can: **decline** (hides it for them), **offer as is**, or **offer with changes** to any number field. Type and sides can’t change.
-- Offers are private: only the poster sees them. Nobody sees others’ offers or how many there are.
-- An offer can be withdrawn during night n. After night n ends, it’s binding until the post expires.
+### 8.3 Carrying out trades (reveal step 1)
 
-### 8.3 Accepting (night n+1)
-
-- The poster sees every offer and may accept one. The contract is signed at reveal step 1 of round n+1.
-- At signing: if the offerer already has the maximum number of signed contracts, the offer is void and nothing happens. A poster at the maximum can’t accept.
-- Loan and IOU up-front payments move at signing. If the payer can’t cover them from cash and goods not reserved for that night’s picks, the contract is void with no fee.
-- The post and all its other offers expire at the end of that reveal.
-- **Broker:** the poster sees offers during night n and can accept them that same night; signing happens at reveal n.
-- **Limit:** 3 signed contracts per player, counting both sides (4 with Trade office). A loan or IOU counts until it’s settled.
-
-### 8.4 Timing
-
-A supply or swap signed at reveal m makes its first delivery on day m. “Days left” counts deliveries still to come, including the next one. A loan or IOU signed at reveal m with d days is due on day m + d − 1.
-
-### 8.5 Shipping (day step 3)
-
-Contracts are processed in the order they were signed.
-
-- **Supply:** if the seller holds the goods and the buyer holds the cash, both move. If the seller is short, the seller pays the buyer fee × days left and the contract ends. If the buyer is short of cash, the buyer pays the seller fee × days left and the contract ends. If both are short, no money moves and the contract ends.
-- **Swap:** the same, with each side’s goods in place of cash.
-- **Loan or IOU due:** if the debtor can pay, the debt is settled. If not, they stay in debt, pay the late fee that day and try again every following day.
-
-### 8.6 Cancelling and rate changes (at night)
-
-- **Cancel:** either side of a supply or swap can cancel by paying the other side fee × days left. The contract ends before the next day. Trade office halves the fee, rounded up. During Open contracts, cancelling is free. Loans and IOUs can’t be cancelled.
-- **Rate change:** either side of a supply or swap can propose a new price, length or fee. The other side sees it the next night. If they accept, it applies from that night’s day. The old terms stay until then.
-
-### 8.7 Negative cash and debts
-
-Fees are always paid, even if cash goes below $0. While a player’s cash is negative, they can’t buy from the vendor, pick cards or deeds, or make offers or posts that need cash. All income reduces the debt first. At game end, unpaid loans and IOUs are paid at full value in cash, which can leave a player below $0.
+- Trades accepted during the night are carried out at reveal step 1, in the order they were accepted.
+- The seller must hold the goods and the buyer the cash, not counting goods reserved for their order pick or cash reserved for their card pick. If either is short, the trade is off and nothing moves. There is no penalty.
+- Otherwise the goods go to the buyer and the cash to the seller. Both players' offers stay up.
+- The two players in a talk see its proposals but never each other's names.
 
 ## 9. Events
 
@@ -331,13 +299,13 @@ The vendor trades instantly during the night.
 | Each player’s name, company and starting crate | Stock and exact mine output |
 | Points and deeds | Which machines and upgrades they own, and their settings |
 | Cash at the start of the night | Private order |
-| Number of machines and number of upgrades | Posts they made, offers they sent or received, signed contracts |
+| Number of machines and number of upgrades | Their open talks and the proposals in them |
 | The last order each player filled | Tonight’s picks, until the reveal |
 | Who has finalized |  |
 | Public orders, both card rows, events, vendor prices |  |
 | All posts, without names |  |
 
-The two sides of a contract see its terms but never each other’s names.
+The two players in a talk see its proposals but never each other’s names.
 
 ### 10.3 End of game
 
@@ -347,7 +315,7 @@ The game ends at step 5 of the round 15 reveal. Unpaid loans and IOUs are settle
 
 Any player can leave at any time. They’re out of the game for good, with the same effects as being removed (below), and the night no longer waits for them. If the host leaves the lobby before the game starts, the room closes.
 
-If a player disconnects, the night waits for them. The host can remove a player: their contracts end with no fees, their public picks are cancelled, their posts and offers are withdrawn, and they’re shown as out of the game. The game continues with the others, even if only 2 remain.
+If a player disconnects, the night waits for them. The host can remove a player: their open talks end, their public picks are cancelled, their posts and offers are withdrawn, and they’re shown as out of the game. The game continues with the others, even if only 2 remain.
 
 ## 11. Constants
 
@@ -374,10 +342,9 @@ Keep these in one config file so they can be tuned after playtests.
 | Vendor raw price | $15 (Vendor account $12; Vendor sale $10) |
 | Vendor raw limit | 4 a night (Vendor account 6) |
 | Vendor buys at | half value (Surplus sale: full value) |
-| Signed contract limit | 3 (Trade office 4) |
+| Open talks limit | 3 (Trade office 5) |
 | Open posts / open offers | 3 / 5 |
-| Contract length / due days | 1–5 |
-| Contract fee | $0–$20 per day left or per day late |
+| Unanswered talk ends after | 2 nights |
 | Crate: extra machine cash | $80 |
 | Crate: extra mine | +1 a day |
 | Mine card | +2 a day |
@@ -511,8 +478,8 @@ Starting machines are not in this deck. They use the same recipes as cards 1–4
 | Retool frame | 3 | Machine | Basic machines only, including starting machines. Each night, choose which of the 4 basic recipes it uses |
 | Expansion | 2 | Factory | +2 machine slots |
 | Deep shafts | 1 | Factory | Choose one starting mine: +1 a day |
-| Trade office | 1 | Factory | +1 signed contract; cancel fees are halved, rounded up |
-| Broker | 1 | Factory | Offers on your posts arrive the same night (8.3) |
+| Trade office | 1 | Factory | Up to 5 open talks instead of 3 |
+| Broker | 1 | Factory | Prices sent to you in talks arrive the same night (8.2) |
 | Vendor account | 1 | Factory | Vendor sells you up to 6 raw a night at $12 |
 | Sales office | 1 | Factory | Once a night, sell 1 raw material or product to the vendor at full value |
 | Purchasing office | 1 | Factory | Machine and upgrade cards cost $20 less, minimum $20 |
@@ -533,6 +500,6 @@ A machine holds at most one upgrade. A player can’t own two of the same factor
 | Product boom | 5 | A product | Orders pay +$20 per unit of it |
 | Rush orders | 3 | — | Public orders score +1 point |
 | Big projects | 5 | — | Every new public order comes from the big pile |
-| Open contracts | 3 | — | Supply and swap contracts can be cancelled for free |
+| Fast talks | 3 | — | Prices in every talk arrive the same night they are sent |
 | Builders’ week | 4 | — | Players may make 2 card picks a night, not the same card twice |
 | Surplus sale | 4 | — | The vendor buys everything at full value |

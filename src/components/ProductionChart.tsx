@@ -6,8 +6,6 @@ import {
   MACHINE_CARDS,
   MATERIAL_META,
   describeMachineRecipe,
-  type AnonymizedContractView,
-  type AnonymousPostView,
   type CardRowSlot,
   type MaterialId,
   type OwnedMachine,
@@ -24,8 +22,8 @@ interface ProductionChartProps {
   vendorRawPrice?: number;
   vendorClosed?: boolean;
   vendorRemaining?: number;
-  myContracts?: AnonymizedContractView[];
-  marketPosts?: AnonymousPostView[];
+  /** Materials other players are offering to sell right now */
+  sellingMaterials?: MaterialId[];
 }
 
 interface FlowNode {
@@ -211,8 +209,7 @@ export function ProductionChart({
   vendorRawPrice = GAME_CONSTANTS.VENDOR_RAW_PRICE,
   vendorClosed = false,
   vendorRemaining = GAME_CONSTANTS.VENDOR_RAW_LIMIT,
-  myContracts = [],
-  marketPosts = [],
+  sellingMaterials = [],
 }: ProductionChartProps = {}) {
   const [hoveredId, setHoveredId] = useState<MaterialId | null>(null);
   const [pinnedId, setPinnedId] = useState<MaterialId | null>(null);
@@ -559,32 +556,7 @@ export function ProductionChart({
             const marketMineCards = MACHINE_CARDS.filter(
               (m) => m.mineOutput?.material === rawId && marketPriceByCardId.has(m.id)
             );
-            const incomingContracts = myContracts.filter((c) => {
-              if (c.status !== 'active') return false;
-              if (c.terms.kind === 'supply') {
-                return c.myRole === 'Buyer' && c.terms.material === rawId;
-              }
-              if (c.terms.kind === 'swap') {
-                const recvMat = c.myRole === 'Side A' ? c.terms.otherMaterial : c.terms.posterMaterial;
-                return recvMat === rawId;
-              }
-              if (c.terms.kind === 'iou') {
-                return c.myRole === 'Giver' && c.terms.owedMaterial === rawId;
-              }
-              return false;
-            });
-            const relevantPosts = marketPosts.filter((p) => {
-              if (p.terms.kind === 'supply') {
-                return p.posterSide === 'seller' && p.terms.material === rawId;
-              }
-              if (p.terms.kind === 'swap') {
-                return p.terms.posterMaterial === rawId;
-              }
-              if (p.terms.kind === 'iou') {
-                return p.posterSide === 'debtor' && p.terms.owedMaterial === rawId;
-              }
-              return false;
-            });
+            const playersSelling = sellingMaterials.includes(rawId);
 
             return (
               <div className="flex flex-col gap-1.5 pb-2 border-b" style={{ borderColor: 'var(--rule)' }}>
@@ -650,65 +622,17 @@ export function ProductionChart({
                     </span>
                   </span>
 
-                  {incomingContracts.map((c) => {
-                    const label =
-                      c.terms.kind === 'supply'
-                        ? `+${c.terms.qtyPerDay}/day`
-                        : c.terms.kind === 'swap'
-                        ? `+${c.myRole === 'Side A' ? c.terms.otherQtyPerDay : c.terms.posterQtyPerDay}/day`
-                        : c.terms.kind === 'iou'
-                        ? `+${c.terms.owedQty} on due day`
-                        : '';
-                    return (
-                      <span
-                        key={c.id}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
-                        style={{
-                          background: 'var(--ctr-pill)',
-                          borderColor: 'var(--ctr-accent)',
-                          color: 'var(--ctr-accent)',
-                        }}
-                      >
-                        <strong className="font-display">Active contract</strong>
-                        <span>{label}</span>
-                      </span>
-                    );
-                  })}
-
-                  {relevantPosts.map((p) => (
-                    <span
-                      key={p.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
-                      style={{
-                        background: 'var(--ctr-pill)',
-                        borderColor: 'var(--ctr-border)',
-                        color: 'var(--ctr-accent)',
-                      }}
-                    >
-                      <strong className="font-display">Market contract</strong>
-                      <span>
-                        {p.terms.kind === 'supply'
-                          ? `${p.terms.qtyPerDay}/day · $${p.terms.pricePerDay}`
-                          : p.terms.kind === 'swap'
-                          ? `Swap ${p.terms.posterQtyPerDay}/day`
-                          : 'Open offer'}
-                      </span>
-                    </span>
-                  ))}
-
-                  {incomingContracts.length === 0 && relevantPosts.length === 0 && (
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-[12.5px] font-medium"
-                      style={{
-                        background: 'var(--ctr-bg)',
-                        borderColor: 'var(--ctr-border)',
-                        color: 'var(--ctr-accent)',
-                      }}
-                    >
-                      <strong className="font-display">Contracts</strong>
-                      <span>Post a Supply/Swap deal</span>
-                    </span>
-                  )}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium ${playersSelling ? '' : 'border-dashed'}`}
+                    style={{
+                      background: playersSelling ? 'var(--ctr-pill)' : 'var(--ctr-bg)',
+                      borderColor: playersSelling ? 'var(--ctr-accent)' : 'var(--ctr-border)',
+                      color: 'var(--ctr-accent)',
+                    }}
+                  >
+                    <strong className="font-display">Players</strong>
+                    <span>{playersSelling ? 'Someone is selling · Trade tab' : 'Nobody selling yet'}</span>
+                  </span>
                 </div>
               </div>
             );

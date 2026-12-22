@@ -30,7 +30,7 @@ const SLIDE_META = [
   { id: 'factory', short: '4. Factory', title: 'Running Machines', zone: 'scf-zone-machine' },
   { id: 'orders', short: '5. Orders', title: 'Orders & Tiebreaks', zone: 'scf-zone-order' },
   { id: 'market', short: '6. Market', title: 'Market, Upgrades & Deeds', zone: 'scf-zone-upgrade' },
-  { id: 'deals', short: '7. Deals', title: 'Anonymous Deals', zone: 'scf-zone-contract' },
+  { id: 'deals', short: '7. Trading', title: 'Anonymous Trading', zone: 'scf-zone-contract' },
   { id: 'events', short: '8. Events', title: 'Events & Winning', zone: 'scf-zone-event' },
 ] as const;
 
@@ -292,14 +292,14 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
                 <p className="font-display font-bold text-[16px]">Plan in secret</p>
                 <p className="text-[13.5px] text-[var(--muted)] leading-snug">
                   Pick 1 order, pick 1 market card or deed, toggle machines, trade with the vendor,
-                  and post or accept deals. Press <strong>Finalize</strong> when ready.
+                  and trade with players. Press <strong>Finalize</strong> when ready.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--ord-border)] bg-[var(--card)] p-4 flex flex-col gap-2">
                 <span className="scf-badge scf-badge-order-solid self-start">2. Reveal</span>
                 <p className="font-display font-bold text-[16px]">Resolve together</p>
                 <p className="text-[13.5px] text-[var(--muted)] leading-snug">
-                  Once everyone finalizes: new deals are signed, orders are filled, cards are
+                  Once everyone finalizes: accepted trades happen, orders are filled, cards are
                   bought, and the market rows shift left.
                 </p>
               </div>
@@ -307,7 +307,7 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
                 <span className="scf-badge scf-badge-upgrade self-start">3. Day</span>
                 <p className="font-display font-bold text-[16px]">Factory runs automatically</p>
                 <p className="text-[13.5px] text-[var(--muted)] leading-snug">
-                  Mines dig, machines run (Pass 1 then Pass 2), deals deliver, and everyone gets a
+                  Mines dig, machines run (Pass 1 then Pass 2), and everyone gets a
                   shared random <strong>+$20–$60</strong> payout.
                 </p>
               </div>
@@ -524,39 +524,35 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
                 {current.title}
               </h3>
               <p className="text-[14.5px] leading-relaxed">
-                Post anonymous <strong>Supply</strong>, <strong>Swap</strong>, <strong>Loan</strong>
-                , or <strong>IOU</strong> deals (up to 3 active at once). You never see who is on
-                the other side.
+                Buy and sell materials with other players, anonymously. You start selling the 2 raw
+                materials you mine and buying the other 2.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
                 <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] p-2.5">
-                  <div className="font-display font-bold">Night 1</div>
-                  <p className="text-[var(--muted)] leading-snug">Post deal; rivals send offers.</p>
+                  <div className="font-display font-bold">I&apos;m interested</div>
+                  <p className="text-[var(--muted)] leading-snug">Name an amount and a price.</p>
                 </div>
                 <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] p-2.5">
-                  <div className="font-display font-bold">Night 2</div>
-                  <p className="text-[var(--muted)] leading-snug">Accept your favorite offer.</p>
+                  <div className="font-display font-bold">Each night</div>
+                  <p className="text-[var(--muted)] leading-snug">Accept, new price, or walk away.</p>
                 </div>
                 <div className="rounded-lg border border-[var(--ctr-border)] bg-[var(--card)] p-2.5">
-                  <div className="font-display font-bold">Each Day</div>
-                  <p className="text-[var(--muted)] leading-snug">Auto-delivers at end of day.</p>
+                  <div className="font-display font-bold">Reveal</div>
+                  <p className="text-[var(--muted)] leading-snug">Goods and cash swap. No fees.</p>
                 </div>
               </div>
-              <p className="text-[13.5px] text-[var(--muted)]">
-                Breaking a deal charges <strong>fee × days left</strong>, even below $0. While below
-                $0, you cannot buy anything.
-              </p>
             </div>
 
             <div className="shrink-0">
               <GameCard
-                topLeft="Supply"
+                topLeft="Someone is selling"
                 markKind="contract"
-                art="supply"
-                name="Supply"
-                rule="Selling 3 coal a day, $33 a day, fee $10"
-                footerLeft="Market"
-                footerRight="4 days"
+                materialId="coal"
+                art="coal"
+                name="Coal"
+                rule="Press I'm interested to name your price."
+                footerLeft="Raw"
+                footerRight="$10 each"
               />
             </div>
           </div>

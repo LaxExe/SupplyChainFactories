@@ -70,19 +70,16 @@ describe('Full game simulation, replay, removal, and visibility (§1, §10.2, §
       applyCrateChoice(s, uid, { type: 'extra_goods' });
     }
 
-    // u1 posts an anonymous contract
-    applyGameAction(s, 'u1', {
-      type: 'postContract',
-      posterSide: 'seller',
-      terms: { kind: 'supply', material: 'steel', qtyPerDay: 1, pricePerDay: 40, days: 2, feePerDayLeft: 5 },
-    });
+    // u1 adds an anonymous sell offer
+    applyGameAction(s, 'u1', { type: 'addTradeOffer', side: 'sell', material: 'steel' });
 
     const viewU2 = projectClientView(s, 'u2');
     const serialized = JSON.stringify(viewU2);
 
-    // Public posts must NEVER expose posterUid
-    expect((viewU2.posts[0] as unknown as Record<string, unknown>).posterUid).toBeUndefined();
-    expect(viewU2.posts[0].isMine).toBe(false);
+    // Trade offers must NEVER expose their owner
+    const steelOffer = viewU2.tradeOffers.find((o) => o.material === 'steel')!;
+    expect((steelOffer as unknown as Record<string, unknown>).ownerUid).toBeUndefined();
+    expect(steelOffer.isMine).toBe(false);
     // Rivals' public summary must NOT contain stock, mines, machines, or privateOrderId
     const u1Pub = viewU2.room.players.u1 as unknown as Record<string, unknown>;
     expect(u1Pub.stock).toBeUndefined();
@@ -93,7 +90,7 @@ describe('Full game simulation, replay, removal, and visibility (§1, §10.2, §
     expect(serialized).not.toContain('rngState');
     expect(serialized).not.toContain('smallOrderDeck');
     expect(serialized).not.toContain('bigOrderDeck');
-    expect(serialized).not.toContain('posterUid');
+    expect(serialized).not.toContain('ownerUid');
   });
 
   it('lets a player leave mid-game without stalling the others', () => {

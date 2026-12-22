@@ -8,16 +8,14 @@ import {
   isRawMaterial,
 } from './constants';
 import {
-  countActiveSignedContracts,
-  countOpenOffers,
-  countOpenPosts,
+  countOpenTalks,
   getCardPickPrice,
   getEffectiveMachineCard,
   getEffectiveMineOutputs,
   getMachineMaxRuns,
   getMaxCardPicks,
   getMaxMachineSlots,
-  getMaxSignedContracts,
+  getMaxTalks,
   getReservedCash,
   getReservedGoods,
   getVendorRawLimit,
@@ -27,6 +25,7 @@ import {
   hasFactoryUpgrade,
   isEventActive,
   isFactoryUpgradeAlreadyOwnedOrQueued,
+  talksArriveSameNight,
 } from './helpers';
 import { nextInt } from './rng';
 import type {
@@ -604,99 +603,78 @@ function pickMarketCards(state: CanonicalGameState, p: PlayerState, apply: Apply
   }
 }
 
-/**
- * Evaluate open contract posts & incoming offers so bots trade naturally with humans.
- */
-function handleBotContracts(state: CanonicalGameState, p: PlayerState, apply: ApplyFn): void {
-  if (state.round >= GAME_CONSTANTS.ROUNDS - 1) return;
+function botCanAnswer(state: CanonicalGameState, botUid: string, talk: CanonicalGameState['talks'][number]): boolean {
+  if (talk.status !== 'open') return false;
+  const last = talk.proposals[talk.proposals.length - 1];
+  if (!last || last.byUid === botUid) return false;
+  return last.visibleAtRound <= state.round || (talksArriveSameNight(state, botUid) && last.round === state.round);
+}
 
-  const maxSigned = getMaxSignedContracts(p);
-  if (countActiveSignedContracts(state, p.uid) >= maxSigned) return;
+/**
+ * Answer talks and start the odd new one so bots trade naturally with humans.
+ */
+function handleBotTrades(state: CanonicalGameState, p: PlayerState, apply: ApplyFn): void {
+  const talks = state.talks ?? [];
+
+  // 1. Answer every talk where it's our turn
+  for (const talk of talks) {
+    if (talk.ownerUid !== p.uid && talk.otherUid !== p.uid) continue;
+    if (!botCanAnswer(state, p.uid, talk)) continue;
+    const last = talk.proposals[talk.proposals.length - 1];
+    const fair = MATERIAL_META[talk.material].value * last.qty;
+    const iSell = talk.sellerUid === p.uid;
+    const canDeliver = iSell
+      ? p.stock[talk.material] - getReservedGoods(state, p)[talk.material] >= last.qty
+      : getAvailableCash(state, p) >= last.price;
+    const goodPrice = iSell ? last.price >= Math.floor(fair * 0.9) : last.price <= Math.ceil(fair * 1.3);
+    if (canDeliver && goodPrice) {
+      apply(state, p.uid, { type: 'answerTalk', talkId: talk.id, response: 'accept' });
+    } else if (canDeliver && talk.proposals.length < 4) {
+      const counter = iSell ? Math.ceil(fair * 1.1) : Math.floor(fair * 1.05);
+      apply(state, p.uid, {
+        type: 'answerTalk',
+        talkId: talk.id,
+        response: 'counter',
+        qty: last.qty,
+        price: Math.max(0, Math.min(GAME_CONSTANTS.MAX_TRADE_CASH, counter)),
+      });
+    } else {
+      apply(state, p.uid, { type: 'answerTalk', talkId: talk.id, response: 'walk' });
+    }
+  }
+
+  // 2. Now and then, show interest in someone else's offer
+  if (state.round >= GAME_CONSTANTS.ROUNDS - 1) return;
+  if (countOpenTalks(state, p.uid) >= getMaxTalks(p)) return;
+  if (nextInt(state, 100) >= 40) return;
 
   const demand = buildDemandMap(state, p);
   const availCash = getAvailableCash(state, p);
-
-  // 1. Check incoming pending offers on our own posts — accept fair offers!
-  const myPosts = state.posts.filter((post) => post.posterUid === p.uid && post.status === 'open');
-  for (const post of myPosts) {
-    const incoming = state.offers.filter((o) => o.postId === post.id && o.status === 'pending');
-    for (const offer of incoming) {
-      if (offer.terms.kind === 'supply') {
-        const baseVal = MATERIAL_META[offer.terms.material].value * offer.terms.qtyPerDay;
-        const fair =
-          post.posterSide === 'seller'
-            ? offer.terms.pricePerDay >= Math.floor(baseVal * 0.85)
-            : offer.terms.pricePerDay <= Math.ceil(baseVal * 1.35) && availCash >= offer.terms.pricePerDay;
-        if (fair) {
-          apply(state, p.uid, { type: 'acceptOffer', offerId: offer.id });
-          return;
-        }
-      }
+  const others = (state.tradeOffers ?? []).filter(
+    (o) =>
+      o.ownerUid !== p.uid &&
+      !state.players[o.ownerUid]?.removed &&
+      !talks.some((t) => t.offerId === o.id && t.otherUid === p.uid && (t.status === 'open' || t.status === 'accepted'))
+  );
+  for (const offer of others) {
+    const v = MATERIAL_META[offer.material].value;
+    const qty = 2;
+    if (
+      offer.side === 'sell' &&
+      (demand[offer.material] > 0 || (isRawMaterial(offer.material) && p.mines[offer.material] === 0)) &&
+      availCash >= qty * v + 30
+    ) {
+      const res = apply(state, p.uid, { type: 'startTalk', offerId: offer.id, qty, price: Math.round(qty * v * 1.1) });
+      if (res.ok) return;
     }
-  }
-
-  // 2. Check open market posts from other players — send a fair offer if it helps us!
-  if (countOpenOffers(state, p.uid) < GAME_CONSTANTS.MAX_OPEN_OFFERS) {
-    const openPosts = state.posts.filter(
-      (post) =>
-        post.status === 'open' &&
-        post.posterUid !== p.uid &&
-        !post.declinedBy.includes(p.uid) &&
-        !state.offers.some((o) => o.postId === post.id && o.offererUid === p.uid && o.status === 'pending')
-    );
-
-    for (const post of openPosts) {
-      if (post.terms.kind !== 'supply') continue;
-      const mat = post.terms.material;
-      const baseVal = MATERIAL_META[mat].value * post.terms.qtyPerDay;
-
-      // Poster is selling something we want (raw material we don't mine or product we need)
-      if (
-        post.posterSide === 'seller' &&
-        (demand[mat] > 0 || (isRawMaterial(mat) && p.mines[mat] === 0)) &&
-        post.terms.pricePerDay <= Math.ceil(baseVal * 1.35) &&
-        availCash >= post.terms.pricePerDay + 30
-      ) {
-        apply(state, p.uid, { type: 'sendOffer', postId: post.id, terms: post.terms });
-        break;
-      }
-
-      // Poster is buying something we produce abundantly
-      if (
-        post.posterSide === 'buyer' &&
-        isRawMaterial(mat) &&
-        p.mines[mat] >= post.terms.qtyPerDay + 1 &&
-        post.terms.pricePerDay >= Math.floor(baseVal * 0.9)
-      ) {
-        apply(state, p.uid, { type: 'sendOffer', postId: post.id, terms: post.terms });
-        break;
-      }
-    }
-  }
-
-  // 3. Occasionally post a clean supply offer (1 open post max per bot) so the market feels alive
-  if (
-    state.round >= 2 &&
-    state.round <= 11 &&
-    countOpenPosts(state, p.uid) === 0 &&
-    !hasFactoryUpgrade(p, 'purchasing_office') &&
-    nextInt(state, 100) < 35
-  ) {
-    // Offer to sell 1/day of a raw ore we mine 3+/day of, for 2 days at $12/day
-    const abundantRaw = RAW_MATERIALS.find((r) => p.mines[r] >= 3);
-    if (abundantRaw) {
-      apply(state, p.uid, {
-        type: 'postContract',
-        posterSide: 'seller',
-        terms: {
-          kind: 'supply',
-          material: abundantRaw,
-          qtyPerDay: 1,
-          pricePerDay: 12,
-          days: 2,
-          feePerDayLeft: 5,
-        },
-      });
+    if (
+      offer.side === 'buy' &&
+      isRawMaterial(offer.material) &&
+      p.mines[offer.material] >= 3 &&
+      p.stock[offer.material] - getReservedGoods(state, p)[offer.material] >= qty + 2
+    ) {
+      const res = apply(state, p.uid, { type: 'startTalk', offerId: offer.id, qty, price: Math.round(qty * v * 1.2) });
+      if (res.ok) return;
     }
   }
 }
@@ -725,7 +703,7 @@ export function runSingleBotTurn(
     pickBestOrder(state, p, apply);
     planMachinesAndVendor(state, p, apply);
     pickMarketCards(state, p, apply);
-    handleBotContracts(state, p, apply);
+    handleBotTrades(state, p, apply);
     const res = apply(state, botUid, { type: 'finalize' });
     return Boolean(res.triggeredReveal);
   }
@@ -735,12 +713,12 @@ export function runSingleBotTurn(
 
 /**
  * Automatically run turns for all unfinalized bots in the current phase.
- * Also lets finalized bots react if a human sent an offer or posted a contract.
+ * Also lets finalized bots react if a human sent them a price they can answer tonight.
  */
 export function runPendingBots(
   state: CanonicalGameState,
   apply: ApplyFn,
-  allowContractReaction = false
+  allowTradeReaction = false
 ): boolean {
   let triggeredReveal = false;
 
@@ -764,16 +742,14 @@ export function runPendingBots(
         if (runSingleBotTurn(state, botUid, apply)) {
           triggeredReveal = true;
         }
-      } else if (allowContractReaction && state.phase === 'night') {
-        // Briefly unfinalize only if there's an incoming pending offer on this bot's post
-        const hasPendingIncoming = state.offers.some((o) => {
-          if (o.status !== 'pending') return false;
-          const post = state.posts.find((pt) => pt.id === o.postId);
-          return post?.posterUid === botUid && post.status === 'open';
-        });
-        if (hasPendingIncoming) {
+      } else if (allowTradeReaction && state.phase === 'night') {
+        // Briefly unfinalize only if a talk is waiting on this bot tonight
+        const waiting = (state.talks ?? []).some(
+          (t) => (t.ownerUid === botUid || t.otherUid === botUid) && botCanAnswer(state, botUid, t)
+        );
+        if (waiting) {
           apply(state, botUid, { type: 'unfinalize' });
-          handleBotContracts(state, p, apply);
+          handleBotTrades(state, p, apply);
           const fin = apply(state, botUid, { type: 'finalize' });
           if (fin.triggeredReveal) triggeredReveal = true;
         }

@@ -272,14 +272,14 @@ export const UPGRADE_DEFS: Record<UpgradeType, UpgradeDef> = {
     name: 'Trade office',
     kind: 'factory',
     copies: 1,
-    effect: '+1 signed contract; cancel fees halved, rounded up',
+    effect: 'Up to 5 open talks instead of 3',
   },
   broker: {
     upgradeType: 'broker',
     name: 'Broker',
     kind: 'factory',
     copies: 1,
-    effect: 'Offers on your posts arrive the same night',
+    effect: 'Prices sent to you in talks arrive the same night',
   },
   vendor_account: {
     upgradeType: 'vendor_account',
@@ -423,11 +423,11 @@ export const EVENT_CARDS: EventCard[] = [
     effect: 'Every new public order comes from the big pile',
   },
   {
-    id: 'open_contracts',
-    name: 'Open contracts',
+    id: 'fast_talks',
+    name: 'Fast talks',
     rounds: 3,
     targetKind: null,
-    effect: 'Supply and swap contracts can be cancelled for free',
+    effect: 'Prices in every talk arrive the same night they are sent',
   },
   {
     id: 'builders_week',

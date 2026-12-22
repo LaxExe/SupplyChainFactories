@@ -49,9 +49,8 @@ function playSoundForAction(action: GameAction) {
       else playSeal();
       break;
     case 'pickCard':
-    case 'postContract':
-    case 'sendOffer':
-    case 'acceptOffer':
+    case 'addTradeOffer':
+    case 'startTalk':
     case 'chooseCrate':
     case 'attachUpgrade':
     case 'chooseDeepShaftsMine':
@@ -68,9 +67,7 @@ function playSoundForAction(action: GameAction) {
       playReveal();
       break;
     case 'throwAwayMachine':
-    case 'cancelContract':
-    case 'withdrawOffer':
-    case 'declinePost':
+    case 'removeTradeOffer':
     case 'unpickCard':
     case 'clearCardPicks':
       playError();

@@ -16,6 +16,7 @@ import {
   emptyMaterialBag,
   emptyRawBag,
 } from './constants';
+import { defaultTradeOffersFor } from './helpers';
 import { pickOne, shuffle } from './rng';
 import type {
   ActiveEvent,
@@ -126,9 +127,8 @@ export function createRoomState(
     pastEvents: [],
     currentEvent: null,
     upcomingEvents: [],
-    posts: [],
-    offers: [],
-    contracts: [],
+    tradeOffers: [],
+    talks: [],
     lastReveal: null,
     standings: null,
     actionLog: [],
@@ -267,6 +267,22 @@ export function startGame(
     usedStarterOrderIds.add(company.starterOrderId);
     player.finalized = false;
   });
+
+  // Trading: each company starts selling the 2 raw materials it mines and buying the other 2.
+  state.tradeOffers = [];
+  state.talks = [];
+  for (const uid of state.playerIds) {
+    const company = COMPANIES[state.players[uid].company!];
+    for (const o of defaultTradeOffersFor(company.mines)) {
+      state.tradeOffers.push({
+        id: `t_${state.nextId++}`,
+        ownerUid: uid,
+        side: o.side,
+        material: o.material,
+        createdRound: 1,
+      });
+    }
+  }
 
   // 3.4 Decks
   // 1. Orders: unused starters go into small pile; small = 5-32 + unused starters; big = 33-64

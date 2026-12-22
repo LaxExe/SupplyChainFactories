@@ -332,9 +332,9 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
                     .join(', ')}
                 </div>
               )}
-              {me.lastDayReport.contractEvents.length > 0 && (
+              {(me.lastDayReport.tradeEvents ?? []).length > 0 && (
                 <div>
-                  <strong>Contracts:</strong> {me.lastDayReport.contractEvents.join(' · ')}
+                  <strong>Trades:</strong> {(me.lastDayReport.tradeEvents ?? []).join(' · ')}
                 </div>
               )}
               {me.lastDayReport.stipendAdded ? (

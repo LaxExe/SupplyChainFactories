@@ -92,7 +92,7 @@ export type EventType =
   | 'product_boom'
   | 'rush_orders'
   | 'big_projects'
-  | 'open_contracts'
+  | 'fast_talks'
   | 'builders_week'
   | 'surplus_sale';
 
@@ -133,110 +133,42 @@ export interface CompanyDef {
   starterOrderId: number;
 }
 
-export type ContractType = 'supply' | 'swap' | 'loan' | 'iou';
+export type TradeSide = 'buy' | 'sell';
 
-export type SupplyTerms = {
-  kind: 'supply';
+/** A public "I'm buying X" / "I'm selling X" line. No amounts or prices. */
+export interface TradeOffer {
+  id: string;
+  ownerUid: string;
+  side: TradeSide;
   material: MaterialId;
-  qtyPerDay: number;
-  pricePerDay: number;
-  days: number;
-  feePerDayLeft: number;
-};
-
-export type SwapTerms = {
-  kind: 'swap';
-  posterMaterial: MaterialId;
-  posterQtyPerDay: number;
-  otherMaterial: MaterialId;
-  otherQtyPerDay: number;
-  days: number;
-  feePerDayLeft: number;
-};
-
-export type LoanTerms = {
-  kind: 'loan';
-  principal: number;
-  repayment: number;
-  dueDays: number;
-  lateFeePerDay: number;
-};
-
-export type IouTerms = {
-  kind: 'iou';
-  upfrontKind: 'cash' | 'goods';
-  upfrontCash: number;
-  upfrontMaterial: MaterialId | null;
-  upfrontQty: number;
-  owedMaterial: MaterialId;
-  owedQty: number;
-  dueDays: number;
-  lateFeePerDay: number;
-};
-
-export type ContractTerms = SupplyTerms | SwapTerms | LoanTerms | IouTerms;
-
-/**
- * Side from the poster's perspective:
- * - supply: 'seller' | 'buyer'
- * - swap: 'sideA' | 'sideB' (poster is always sideA, giving posterMaterial)
- * - loan: 'lender' | 'borrower'
- * - iou: 'giver' (pays upfront, receives owed goods) | 'debtor' (receives upfront, owes goods)
- */
-export type PosterSide =
-  | 'seller'
-  | 'buyer'
-  | 'sideA'
-  | 'lender'
-  | 'borrower'
-  | 'giver'
-  | 'debtor';
-
-export interface ContractPost {
-  id: string;
-  posterUid: string;
-  posterSide: PosterSide;
-  terms: ContractTerms;
-  roundPosted: number;
-  expiresRound: number;
-  status: 'open' | 'closed' | 'expired';
-  declinedBy: string[];
-  acceptedOfferId: string | null;
+  createdRound: number;
 }
 
-export interface ContractOffer {
-  id: string;
-  postId: string;
-  offererUid: string;
-  terms: ContractTerms;
-  roundSent: number;
+export interface TradeProposal {
+  byUid: string;
+  qty: number;
+  price: number; // total cash for the whole amount
+  round: number;
   visibleAtRound: number;
-  status: 'pending' | 'withdrawn' | 'accepted' | 'rejected' | 'expired' | 'void';
 }
 
-export interface PendingRateChange {
-  proposedByUid: string;
-  roundProposed: number;
-  visibleAtRound: number;
-  pricePerDay?: number;
-  days?: number;
-  feePerDayLeft?: number;
-}
+export type TalkStatus = 'open' | 'accepted' | 'traded' | 'failed' | 'walked' | 'expired' | 'ended';
 
-export interface SignedContract {
+/** A private back-and-forth on one offer between its owner and one interested player. */
+export interface TradeTalk {
   id: string;
-  signOrder: number;
-  type: ContractType;
-  posterUid: string;
-  offererUid: string;
-  posterSide: PosterSide;
-  terms: ContractTerms;
-  signedRound: number;
-  daysLeft: number; // supply/swap deliveries still to come
-  dueDay: number | null; // loan/iou due day (m + d - 1)
-  status: 'active' | 'settled' | 'cancelled' | 'ended';
+  offerId: string;
+  ownerUid: string;
+  otherUid: string;
+  material: MaterialId;
+  sellerUid: string;
+  buyerUid: string;
+  proposals: TradeProposal[];
+  status: TalkStatus;
+  openedRound: number;
+  acceptedRound: number | null;
+  acceptOrder: number | null;
   endReason: string | null;
-  pendingRateChange: PendingRateChange | null;
 }
 
 export type OrderPick =
@@ -274,7 +206,7 @@ export interface DayReport {
     inputsUsed: PartialMaterials;
     outputsAdded: PartialMaterials;
   }>;
-  contractEvents: string[];
+  tradeEvents: string[];
   deliveredItems: string[];
   stipendAdded?: number;
 }
@@ -289,7 +221,7 @@ export interface RevealContender {
 
 export interface RevealEventItem {
   id: string;
-  kind: 'contract' | 'public_order' | 'private_order' | 'machine' | 'upgrade' | 'deed';
+  kind: 'trade' | 'public_order' | 'private_order' | 'machine' | 'upgrade' | 'deed';
   title: string;
   cardId?: number;
   summary: string;
@@ -364,7 +296,7 @@ export interface CanonicalGameState {
   seed: number;
   rngState: number;
   nextId: number;
-  nextSignOrder: number;
+  nextSignOrder: number; // also used to order accepted trades
 
   status: GameStatus;
   round: number;
@@ -392,9 +324,8 @@ export interface CanonicalGameState {
   currentEvent: ActiveEvent | null;
   upcomingEvents: ActiveEvent[];
 
-  posts: ContractPost[];
-  offers: ContractOffer[];
-  contracts: SignedContract[];
+  tradeOffers: TradeOffer[];
+  talks: TradeTalk[];
 
   lastReveal: RoundRevealSummary | null;
   standings: PlayerStanding[] | null;
@@ -422,14 +353,10 @@ export type GameAction =
   | { type: 'pickCard'; pick: CardPick }
   | { type: 'unpickCard'; index: number }
   | { type: 'clearCardPicks' }
-  | { type: 'postContract'; posterSide: PosterSide; terms: ContractTerms }
-  | { type: 'sendOffer'; postId: string; terms: ContractTerms }
-  | { type: 'withdrawOffer'; offerId: string }
-  | { type: 'declinePost'; postId: string }
-  | { type: 'acceptOffer'; offerId: string }
-  | { type: 'cancelContract'; contractId: string }
-  | { type: 'proposeRateChange'; contractId: string; pricePerDay?: number; days?: number; feePerDayLeft?: number }
-  | { type: 'answerRateChange'; contractId: string; accept: boolean }
+  | { type: 'addTradeOffer'; side: TradeSide; material: MaterialId }
+  | { type: 'removeTradeOffer'; offerId: string }
+  | { type: 'startTalk'; offerId: string; qty: number; price: number }
+  | { type: 'answerTalk'; talkId: string; response: 'accept' | 'counter' | 'walk'; qty?: number; price?: number }
   | { type: 'setTheme'; theme: 'light' | 'dark' }
   | { type: 'leaveGame' }
   | { type: 'finalize' }
@@ -454,52 +381,32 @@ export interface PublicPlayerSummary {
   removed: boolean;
 }
 
-export interface AnonymousPostView {
+/** An offer as everyone sees it: no owner name. */
+export interface TradeOfferView {
   id: string;
-  posterSide: PosterSide;
-  terms: ContractTerms;
-  roundPosted: number;
-  expiresRound: number;
-  status: 'open' | 'closed' | 'expired';
+  side: TradeSide;
+  material: MaterialId;
   isMine: boolean;
-  declinedByMe: boolean;
+  /** True if the viewer already has an open talk on this offer. */
+  talkingNow: boolean;
 }
 
-export interface AnonymizedContractView {
+/** A talk as one of its two players sees it: never the other player's name. */
+export interface TalkView {
   id: string;
-  type: ContractType;
-  myRole: string;
-  terms: ContractTerms;
-  signedRound: number;
-  daysLeft: number;
-  dueDay: number | null;
-  status: 'active' | 'settled' | 'cancelled' | 'ended';
+  offerId: string;
+  material: MaterialId;
+  myRole: 'buyer' | 'seller';
+  onMyOffer: boolean;
+  status: TalkStatus;
   endReason: string | null;
-  cancelFee: number | null;
-  pendingRateChange: {
-    proposedByMe: boolean;
-    visibleNow: boolean;
-    pricePerDay?: number;
-    days?: number;
-    feePerDayLeft?: number;
-  } | null;
-}
-
-export interface AnonymizedSentOfferView {
-  id: string;
-  postId: string;
-  terms: ContractTerms;
-  roundSent: number;
-  status: 'pending' | 'withdrawn' | 'accepted' | 'rejected' | 'expired' | 'void';
-  canWithdraw: boolean;
-}
-
-export interface AnonymizedReceivedOfferView {
-  id: string;
-  postId: string;
-  terms: ContractTerms;
-  roundReceived: number;
-  status: 'pending' | 'accepted' | 'expired' | 'void';
+  /** Latest proposal the viewer can see (their own is always visible). */
+  latest: { qty: number; price: number; byMe: boolean; round: number } | null;
+  /** The other side's proposal is on the way and arrives next night. */
+  waitingForReply: boolean;
+  /** It's the viewer's turn and they can accept or counter tonight. */
+  canAnswer: boolean;
+  history: Array<{ qty: number; price: number; byMe: boolean; round: number }>;
 }
 
 export interface PublicRoomView {
@@ -559,18 +466,15 @@ export interface PrivatePlayerView {
   tonightOrderPick: OrderPick | null;
   tonightCardPicks: CardPick[];
   maxCardPicks: number;
-  maxSignedContracts: number;
+  maxTalks: number;
   finalized: boolean;
   lastDayReport: DayReport | null;
-  openPostsCount: number;
-  openOffersCount: number;
-  myContracts: AnonymizedContractView[];
-  sentOffers: AnonymizedSentOfferView[];
-  receivedOffers: AnonymizedReceivedOfferView[];
+  openTalksCount: number;
+  talks: TalkView[];
 }
 
 export interface ClientGameView {
   room: PublicRoomView;
-  posts: AnonymousPostView[];
+  tradeOffers: TradeOfferView[];
   me: PrivatePlayerView;
 }

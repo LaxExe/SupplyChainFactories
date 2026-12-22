@@ -1,41 +1,28 @@
 import { GAME_CONSTANTS } from './constants';
 import {
-  countOpenOffers,
-  countOpenPosts,
-  getCancelFee,
-  getContractParties,
+  countOpenTalks,
   getEffectiveMineOutputs,
   getMaxCardPicks,
   getMaxMachineSlots,
-  getMaxSignedContracts,
+  getMaxTalks,
   getProtectedGoodsForDay,
   getReservedCash,
   getReservedGoods,
   getVendorRawLimit,
   getVendorRawPrice,
-  hasFactoryUpgrade,
   isEventActive,
+  talksArriveSameNight,
   previewTomorrowStockDelta,
 } from './helpers';
 import type {
-  AnonymizedContractView,
-  AnonymizedReceivedOfferView,
-  AnonymizedSentOfferView,
-  AnonymousPostView,
   CanonicalGameState,
   ClientGameView,
   PrivatePlayerView,
   PublicPlayerSummary,
   PublicRoomView,
+  TalkView,
+  TradeOfferView,
 } from './types';
-
-function getMyContractRole(contract: CanonicalGameState['contracts'][number], uid: string): string {
-  const p = getContractParties(contract);
-  if (contract.type === 'supply') return p.sellerUid === uid ? 'Seller' : 'Buyer';
-  if (contract.type === 'swap') return p.sideAUid === uid ? 'Side A' : 'Side B';
-  if (contract.type === 'loan') return p.lenderUid === uid ? 'Lender' : 'Borrower';
-  return p.giverUid === uid ? 'Giver' : 'Debtor';
-}
 
 export function projectPublicRoom(state: CanonicalGameState): PublicRoomView {
   const players: Record<string, PublicPlayerSummary> = {};
@@ -88,22 +75,58 @@ export function projectPublicRoom(state: CanonicalGameState): PublicRoomView {
   };
 }
 
-export function projectAnonymousPosts(
+export function projectTradeOffers(
   state: CanonicalGameState,
   viewerUid: string
-): AnonymousPostView[] {
-  return state.posts
-    .filter((p) => p.status === 'open')
-    .map((p) => ({
-      id: p.id,
-      posterSide: p.posterSide,
-      terms: { ...p.terms },
-      roundPosted: p.roundPosted,
-      expiresRound: p.expiresRound,
-      status: p.status,
-      isMine: p.posterUid === viewerUid,
-      declinedByMe: p.declinedBy.includes(viewerUid),
+): TradeOfferView[] {
+  const talks = state.talks ?? [];
+  return (state.tradeOffers ?? [])
+    .filter((o) => !state.players[o.ownerUid]?.removed)
+    .map((o) => ({
+      id: o.id,
+      side: o.side,
+      material: o.material,
+      isMine: o.ownerUid === viewerUid,
+      talkingNow: talks.some(
+        (t) =>
+          t.offerId === o.id &&
+          t.otherUid === viewerUid &&
+          (t.status === 'open' || t.status === 'accepted')
+      ),
     }));
+}
+
+/** Each talk as `uid` sees it. Never includes the other player's uid or name. */
+export function projectTalks(state: CanonicalGameState, uid: string): TalkView[] {
+  const sameNight = talksArriveSameNight(state, uid);
+  return (state.talks ?? [])
+    .filter((t) => t.ownerUid === uid || t.otherUid === uid)
+    .filter((t) => t.status === 'open' || t.status === 'accepted' || t.openedRound >= state.round - 1)
+    .map((t) => {
+      const visible = t.proposals.filter(
+        (p) => p.byUid === uid || p.visibleAtRound <= state.round || (sameNight && p.round === state.round)
+      );
+      const last = t.proposals[t.proposals.length - 1];
+      const lastVisible = visible[visible.length - 1];
+      const theirsArrived =
+        last && last.byUid !== uid && (last.visibleAtRound <= state.round || sameNight);
+      return {
+        id: t.id,
+        offerId: t.offerId,
+        material: t.material,
+        myRole: t.buyerUid === uid ? 'buyer' : 'seller',
+        onMyOffer: t.ownerUid === uid,
+        status: t.status,
+        endReason: t.endReason,
+        latest: lastVisible
+          ? { qty: lastVisible.qty, price: lastVisible.price, byMe: lastVisible.byUid === uid, round: lastVisible.round }
+          : null,
+        waitingForReply: t.status === 'open' && Boolean(last && last.byUid !== uid && !theirsArrived),
+        canAnswer: t.status === 'open' && Boolean(theirsArrived),
+        history: visible.map((p) => ({ qty: p.qty, price: p.price, byMe: p.byUid === uid, round: p.round })),
+      } satisfies TalkView;
+    })
+    .sort((a, b) => Number(b.canAnswer) - Number(a.canAnswer));
 }
 
 export function projectPrivatePlayer(
@@ -119,73 +142,6 @@ export function projectPrivatePlayer(
   const protectedGoods = getProtectedGoodsForDay(state, uid, state.round);
   const tomorrowStockDelta = previewTomorrowStockDelta(state, uid);
   const effectiveMines = getEffectiveMineOutputs(state, player);
-  const hasBroker = hasFactoryUpgrade(player, 'broker');
-
-  // Anonymized signed contracts (NO counterparty UID or name!)
-  const myContracts: AnonymizedContractView[] = state.contracts
-    .filter((c) => c.posterUid === uid || c.offererUid === uid)
-    .sort((a, b) => a.signOrder - b.signOrder)
-    .map((c) => {
-      const canCancel = c.status === 'active' && (c.type === 'supply' || c.type === 'swap');
-      const rc = c.pendingRateChange;
-      return {
-        id: c.id,
-        type: c.type,
-        myRole: getMyContractRole(c, uid),
-        terms: { ...c.terms },
-        signedRound: c.signedRound,
-        daysLeft: c.daysLeft,
-        dueDay: c.dueDay,
-        status: c.status,
-        endReason: c.endReason,
-        cancelFee: canCancel ? getCancelFee(state, player, c) : null,
-        pendingRateChange: rc
-          ? {
-              proposedByMe: rc.proposedByUid === uid,
-              visibleNow: rc.proposedByUid === uid || rc.visibleAtRound <= state.round,
-              pricePerDay: rc.pricePerDay,
-              days: rc.days,
-              feePerDayLeft: rc.feePerDayLeft,
-            }
-          : null,
-      };
-    });
-
-  // Offers sent by this player (NO poster UID or name!)
-  const sentOffers: AnonymizedSentOfferView[] = state.offers
-    .filter((o) => o.offererUid === uid)
-    .map((o) => ({
-      id: o.id,
-      postId: o.postId,
-      terms: { ...o.terms },
-      roundSent: o.roundSent,
-      status: o.status,
-      canWithdraw: o.status === 'pending' && o.roundSent === state.round,
-    }));
-
-  // Offers received on this player's posts (visible night n+1, or night n with Broker)
-  const myPostIds = new Set(state.posts.filter((p) => p.posterUid === uid).map((p) => p.id));
-  const receivedOffers: AnonymizedReceivedOfferView[] = state.offers
-    .filter(
-      (o) =>
-        myPostIds.has(o.postId) &&
-        o.status !== 'withdrawn' &&
-        (o.visibleAtRound <= state.round || hasBroker)
-    )
-    .map((o) => ({
-      id: o.id,
-      postId: o.postId,
-      terms: { ...o.terms },
-      roundReceived: o.roundSent,
-      status:
-        o.status === 'pending' ||
-        o.status === 'accepted' ||
-        o.status === 'expired' ||
-        o.status === 'void'
-          ? o.status
-          : 'expired',
-    }));
-
   return {
     uid: player.uid,
     displayName: player.displayName,
@@ -218,14 +174,11 @@ export function projectPrivatePlayer(
     tonightOrderPick: player.tonightOrderPick ? { ...player.tonightOrderPick } : null,
     tonightCardPicks: player.tonightCardPicks.map((p) => ({ ...p })),
     maxCardPicks: getMaxCardPicks(state),
-    maxSignedContracts: getMaxSignedContracts(player),
+    maxTalks: getMaxTalks(player),
     finalized: player.finalized,
     lastDayReport: player.lastDayReport ? structuredClone(player.lastDayReport) : null,
-    openPostsCount: countOpenPosts(state, uid),
-    openOffersCount: countOpenOffers(state, uid),
-    myContracts,
-    sentOffers,
-    receivedOffers,
+    openTalksCount: countOpenTalks(state, uid),
+    talks: projectTalks(state, uid),
   };
 }
 
@@ -235,7 +188,7 @@ export function projectClientView(
 ): ClientGameView {
   return {
     room: projectPublicRoom(state),
-    posts: projectAnonymousPosts(state, uid),
+    tradeOffers: projectTradeOffers(state, uid),
     me: projectPrivatePlayer(state, uid),
   };
 }

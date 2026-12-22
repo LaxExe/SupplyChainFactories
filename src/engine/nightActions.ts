@@ -6,15 +6,11 @@ import {
   isRawMaterial,
 } from './constants';
 import {
-  countActiveSignedContracts,
-  countOpenOffers,
-  countOpenPosts,
-  getCancelFee,
+  countOpenTalks,
   getCardPickPrice,
-  getContractParties,
   getMaxCardPicks,
   getMaxMachineSlots,
-  getMaxSignedContracts,
+  getMaxTalks,
   getReservedCash,
   getReservedGoods,
   getVendorRawLimit,
@@ -24,6 +20,7 @@ import {
   hasFactoryUpgrade,
   isEventActive,
   isFactoryUpgradeAlreadyOwnedOrQueued,
+  talksArriveSameNight,
 } from './helpers';
 import { runPendingBots } from './botAI';
 import { resolveRevealAndDay } from './resolution';
@@ -36,12 +33,9 @@ import {
 } from './setup';
 import type {
   CanonicalGameState,
-  ContractOffer,
-  ContractPost,
-  ContractTerms,
   GameAction,
-  PosterSide,
   RawMaterial,
+  TradeTalk,
 } from './types';
 
 export type ActionResult =
@@ -52,118 +46,26 @@ function isWholeInt(n: unknown, min: number, max: number): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
 }
 
-function validateTerms(terms: ContractTerms): string | null {
-  const {
-    MIN_CONTRACT_UNITS,
-    MAX_CONTRACT_UNITS,
-    MIN_CONTRACT_CASH,
-    MAX_CONTRACT_CASH,
-    MIN_CONTRACT_DAYS,
-    MAX_CONTRACT_DAYS,
-    MIN_CONTRACT_FEE,
-    MAX_CONTRACT_FEE,
-  } = GAME_CONSTANTS;
-
-  if (terms.kind === 'supply') {
-    if (!isMaterialId(terms.material)) return 'Invalid material.';
-    if (!isWholeInt(terms.qtyPerDay, MIN_CONTRACT_UNITS, MAX_CONTRACT_UNITS)) {
-      return `Units per day must be ${MIN_CONTRACT_UNITS}–${MAX_CONTRACT_UNITS}.`;
-    }
-    if (!isWholeInt(terms.pricePerDay, MIN_CONTRACT_CASH, MAX_CONTRACT_CASH)) {
-      return `Price per day must be $${MIN_CONTRACT_CASH}–$${MAX_CONTRACT_CASH}.`;
-    }
-    if (!isWholeInt(terms.days, MIN_CONTRACT_DAYS, MAX_CONTRACT_DAYS)) {
-      return `Length must be ${MIN_CONTRACT_DAYS}–${MAX_CONTRACT_DAYS} days.`;
-    }
-    if (!isWholeInt(terms.feePerDayLeft, MIN_CONTRACT_FEE, MAX_CONTRACT_FEE)) {
-      return `Fee must be $${MIN_CONTRACT_FEE}–$${MAX_CONTRACT_FEE} per day left.`;
-    }
-    return null;
+function validTradeAmount(qty: unknown, price: unknown): string | null {
+  const { MIN_TRADE_UNITS, MAX_TRADE_UNITS, MIN_TRADE_CASH, MAX_TRADE_CASH } = GAME_CONSTANTS;
+  if (!isWholeInt(qty, MIN_TRADE_UNITS, MAX_TRADE_UNITS)) {
+    return `Amount must be ${MIN_TRADE_UNITS}–${MAX_TRADE_UNITS} units.`;
   }
-  if (terms.kind === 'swap') {
-    if (!isMaterialId(terms.posterMaterial) || !isMaterialId(terms.otherMaterial)) {
-      return 'Invalid swap material.';
-    }
-    if (
-      !isWholeInt(terms.posterQtyPerDay, MIN_CONTRACT_UNITS, MAX_CONTRACT_UNITS) ||
-      !isWholeInt(terms.otherQtyPerDay, MIN_CONTRACT_UNITS, MAX_CONTRACT_UNITS)
-    ) {
-      return `Swap quantities must be ${MIN_CONTRACT_UNITS}–${MAX_CONTRACT_UNITS} per day.`;
-    }
-    if (!isWholeInt(terms.days, MIN_CONTRACT_DAYS, MAX_CONTRACT_DAYS)) {
-      return `Length must be ${MIN_CONTRACT_DAYS}–${MAX_CONTRACT_DAYS} days.`;
-    }
-    if (!isWholeInt(terms.feePerDayLeft, MIN_CONTRACT_FEE, MAX_CONTRACT_FEE)) {
-      return `Fee must be $${MIN_CONTRACT_FEE}–$${MAX_CONTRACT_FEE} per day left.`;
-    }
-    return null;
+  if (!isWholeInt(price, MIN_TRADE_CASH, MAX_TRADE_CASH)) {
+    return `Price must be $${MIN_TRADE_CASH}–$${MAX_TRADE_CASH}.`;
   }
-  if (terms.kind === 'loan') {
-    if (
-      !isWholeInt(terms.principal, MIN_CONTRACT_CASH, MAX_CONTRACT_CASH) ||
-      !isWholeInt(terms.repayment, MIN_CONTRACT_CASH, MAX_CONTRACT_CASH)
-    ) {
-      return `Loan amounts must be $${MIN_CONTRACT_CASH}–$${MAX_CONTRACT_CASH}.`;
-    }
-    if (!isWholeInt(terms.dueDays, MIN_CONTRACT_DAYS, MAX_CONTRACT_DAYS)) {
-      return `Due days must be ${MIN_CONTRACT_DAYS}–${MAX_CONTRACT_DAYS}.`;
-    }
-    if (!isWholeInt(terms.lateFeePerDay, MIN_CONTRACT_FEE, MAX_CONTRACT_FEE)) {
-      return `Late fee must be $${MIN_CONTRACT_FEE}–$${MAX_CONTRACT_FEE} per day late.`;
-    }
-    return null;
-  }
-  if (terms.kind === 'iou') {
-    if (terms.upfrontKind === 'cash') {
-      if (!isWholeInt(terms.upfrontCash, MIN_CONTRACT_CASH, MAX_CONTRACT_CASH)) {
-        return `Up-front cash must be $${MIN_CONTRACT_CASH}–$${MAX_CONTRACT_CASH}.`;
-      }
-    } else if (terms.upfrontKind === 'goods') {
-      if (!terms.upfrontMaterial || !isMaterialId(terms.upfrontMaterial)) {
-        return 'Choose an up-front material.';
-      }
-      if (!isWholeInt(terms.upfrontQty, MIN_CONTRACT_UNITS, MAX_CONTRACT_UNITS)) {
-        return `Up-front goods must be ${MIN_CONTRACT_UNITS}–${MAX_CONTRACT_UNITS}.`;
-      }
-    } else {
-      return 'Invalid IOU up-front kind.';
-    }
-    if (!isMaterialId(terms.owedMaterial)) return 'Invalid owed material.';
-    if (!isWholeInt(terms.owedQty, MIN_CONTRACT_UNITS, MAX_CONTRACT_UNITS)) {
-      return `Owed goods must be ${MIN_CONTRACT_UNITS}–${MAX_CONTRACT_UNITS}.`;
-    }
-    if (!isWholeInt(terms.dueDays, MIN_CONTRACT_DAYS, MAX_CONTRACT_DAYS)) {
-      return `Due days must be ${MIN_CONTRACT_DAYS}–${MAX_CONTRACT_DAYS}.`;
-    }
-    if (!isWholeInt(terms.lateFeePerDay, MIN_CONTRACT_FEE, MAX_CONTRACT_FEE)) {
-      return `Late fee must be $${MIN_CONTRACT_FEE}–$${MAX_CONTRACT_FEE} per day late.`;
-    }
-    return null;
-  }
-  return 'Invalid contract type.';
+  return null;
 }
 
-function validSideForTerms(terms: ContractTerms, side: PosterSide): boolean {
-  if (terms.kind === 'supply') return side === 'seller' || side === 'buyer';
-  if (terms.kind === 'swap') return side === 'sideA';
-  if (terms.kind === 'loan') return side === 'lender' || side === 'borrower';
-  return side === 'giver' || side === 'debtor';
-}
-
-function termsNeedsCash(terms: ContractTerms, posterSide: PosterSide, isPoster: boolean): boolean {
-  if (terms.kind === 'supply') {
-    const isBuyer = isPoster ? posterSide === 'buyer' : posterSide === 'seller';
-    return isBuyer && terms.pricePerDay > 0;
+/** End every open talk and remove every offer of a player who left or was removed. */
+function clearPlayerTrading(state: CanonicalGameState, uid: string, reason: string): void {
+  for (const t of state.talks) {
+    if ((t.status === 'open' || t.status === 'accepted') && (t.ownerUid === uid || t.otherUid === uid)) {
+      t.status = 'ended';
+      t.endReason = reason;
+    }
   }
-  if (terms.kind === 'loan') {
-    const isLender = isPoster ? posterSide === 'lender' : posterSide === 'borrower';
-    return isLender && terms.principal > 0;
-  }
-  if (terms.kind === 'iou') {
-    const isGiver = isPoster ? posterSide === 'giver' : posterSide === 'debtor';
-    return isGiver && terms.upfrontKind === 'cash' && terms.upfrontCash > 0;
-  }
-  return false;
+  state.tradeOffers = state.tradeOffers.filter((o) => o.ownerUid !== uid);
 }
 
 function maybeAdvanceNight(state: CanonicalGameState): boolean {
@@ -184,6 +86,9 @@ export function applyGameAction(
   uid: string,
   action: GameAction
 ): ActionResult {
+  // Rooms saved before the trading change have no trade fields yet
+  state.tradeOffers ??= [];
+  state.talks ??= [];
   const res = applyGameActionCore(state, uid, action);
   if (!res.ok) return res;
 
@@ -196,9 +101,8 @@ export function applyGameAction(
     action.type !== 'removeBot' &&
     (state.phase === 'crate' || state.phase === 'night')
   ) {
-    const reactToContracts =
-      action.type === 'sendOffer' || action.type === 'postContract';
-    const botTriggered = runPendingBots(state, applyGameActionCore, reactToContracts);
+    const reactToTrades = action.type === 'startTalk' || action.type === 'answerTalk';
+    const botTriggered = runPendingBots(state, applyGameActionCore, reactToTrades);
     if (botTriggered) {
       return { ok: true, triggeredReveal: true };
     }
@@ -253,18 +157,7 @@ function applyGameActionCore(
     player.tonightOrderPick = null;
     player.tonightCardPicks = [];
     player.finalized = false;
-    for (const c of state.contracts) {
-      if (c.status === 'active' && (c.posterUid === uid || c.offererUid === uid)) {
-        c.status = 'ended';
-        c.endReason = 'Player left';
-      }
-    }
-    for (const p of state.posts) {
-      if (p.posterUid === uid && p.status === 'open') p.status = 'expired';
-    }
-    for (const o of state.offers) {
-      if (o.offererUid === uid && o.status === 'pending') o.status = 'withdrawn';
-    }
+    clearPlayerTrading(state, uid, 'The other player left');
     state.actionLog.push({ round: state.round, phase: state.phase, uid, action });
     let triggered = false;
     if (state.phase === 'crate') maybeFinishCratePhase(state);
@@ -297,23 +190,8 @@ function applyGameActionCore(
     target.tonightCardPicks = [];
     target.finalized = false;
 
-    // Spec §10.4: end their contracts with no fees; withdraw their posts & offers
-    for (const c of state.contracts) {
-      if (c.status === 'active' && (c.posterUid === target.uid || c.offererUid === target.uid)) {
-        c.status = 'ended';
-        c.endReason = 'Player removed';
-      }
-    }
-    for (const p of state.posts) {
-      if (p.posterUid === target.uid && p.status === 'open') {
-        p.status = 'expired';
-      }
-    }
-    for (const o of state.offers) {
-      if (o.offererUid === target.uid && o.status === 'pending') {
-        o.status = 'withdrawn';
-      }
-    }
+    // Spec §10.4: end their talks and remove their offers
+    clearPlayerTrading(state, target.uid, 'The other player left');
 
     state.actionLog.push({ round: state.round, phase: state.phase, uid, action });
     const triggered = state.phase === 'night' ? maybeAdvanceNight(state) : false;
@@ -614,211 +492,127 @@ function applyGameActionCore(
       return recordAndOk();
     }
 
-    case 'postContract': {
-      if (countOpenPosts(state, uid) >= GAME_CONSTANTS.MAX_OPEN_POSTS) {
-        return { ok: false, error: `You can have at most ${GAME_CONSTANTS.MAX_OPEN_POSTS} open posts.` };
+    case 'addTradeOffer': {
+      if (action.side !== 'buy' && action.side !== 'sell') {
+        return { ok: false, error: 'Choose buying or selling.' };
       }
-      if (!validSideForTerms(action.terms, action.posterSide)) {
-        return { ok: false, error: 'Invalid side for that contract type.' };
+      if (!isMaterialId(action.material)) {
+        return { ok: false, error: 'Invalid material.' };
       }
-      const err = validateTerms(action.terms);
+      const dup = state.tradeOffers.some(
+        (o) => o.ownerUid === uid && o.side === action.side && o.material === action.material
+      );
+      if (dup) {
+        return { ok: false, error: `You're already ${action.side === 'buy' ? 'buying' : 'selling'} that.` };
+      }
+      state.tradeOffers.push({
+        id: `t_${state.nextId++}`,
+        ownerUid: uid,
+        side: action.side,
+        material: action.material,
+        createdRound: state.round,
+      });
+      return recordAndOk();
+    }
+
+    case 'removeTradeOffer': {
+      const idx = state.tradeOffers.findIndex((o) => o.id === action.offerId && o.ownerUid === uid);
+      if (idx < 0) return { ok: false, error: 'Offer not found.' };
+      state.tradeOffers.splice(idx, 1);
+      return recordAndOk();
+    }
+
+    case 'startTalk': {
+      const offer = state.tradeOffers.find((o) => o.id === action.offerId);
+      if (!offer) return { ok: false, error: 'That offer is gone.' };
+      if (offer.ownerUid === uid) return { ok: false, error: "That's your own offer." };
+      const owner = state.players[offer.ownerUid];
+      if (!owner || owner.removed) return { ok: false, error: 'That offer is gone.' };
+      const already = state.talks.some(
+        (t) => t.offerId === offer.id && t.otherUid === uid && (t.status === 'open' || t.status === 'accepted')
+      );
+      if (already) return { ok: false, error: 'You already have a talk going on this offer.' };
+      if (countOpenTalks(state, uid) >= getMaxTalks(player)) {
+        return { ok: false, error: `You can have at most ${getMaxTalks(player)} talks going at once.` };
+      }
+      if (countOpenTalks(state, offer.ownerUid) >= getMaxTalks(owner)) {
+        return { ok: false, error: 'That player is busy with other talks right now. Try again later.' };
+      }
+      const err = validTradeAmount(action.qty, action.price);
       if (err) return { ok: false, error: err };
-      if (player.cash < 0 && termsNeedsCash(action.terms, action.posterSide, true)) {
-        return { ok: false, error: "You can't post cash contracts while your cash is negative." };
-      }
-      const post: ContractPost = {
-        id: `p_${state.nextId++}`,
-        posterUid: uid,
-        posterSide: action.posterSide,
-        terms: { ...action.terms },
-        roundPosted: state.round,
-        expiresRound: state.round + 1,
+      const iBuy = offer.side === 'sell';
+      const talk: TradeTalk = {
+        id: `k_${state.nextId++}`,
+        offerId: offer.id,
+        ownerUid: offer.ownerUid,
+        otherUid: uid,
+        material: offer.material,
+        sellerUid: iBuy ? offer.ownerUid : uid,
+        buyerUid: iBuy ? uid : offer.ownerUid,
+        proposals: [
+          {
+            byUid: uid,
+            qty: action.qty,
+            price: action.price,
+            round: state.round,
+            visibleAtRound: talksArriveSameNight(state, offer.ownerUid) ? state.round : state.round + 1,
+          },
+        ],
         status: 'open',
-        declinedBy: [],
-        acceptedOfferId: null,
+        openedRound: state.round,
+        acceptedRound: null,
+        acceptOrder: null,
+        endReason: null,
       };
-      state.posts.push(post);
+      state.talks.push(talk);
       return recordAndOk();
     }
 
-    case 'sendOffer': {
-      const post = state.posts.find((p) => p.id === action.postId);
-      if (!post || post.status !== 'open' || post.roundPosted !== state.round) {
-        return { ok: false, error: 'That post is no longer open for offers.' };
+    case 'answerTalk': {
+      const talk = state.talks.find((t) => t.id === action.talkId);
+      if (!talk || (talk.ownerUid !== uid && talk.otherUid !== uid)) {
+        return { ok: false, error: 'Talk not found.' };
       }
-      if (post.posterUid === uid) {
-        return { ok: false, error: "You can't make an offer on your own post." };
+      if (talk.status !== 'open' && !(talk.status === 'accepted' && action.response === 'walk')) {
+        return { ok: false, error: 'This talk is over.' };
       }
-      if (countOpenOffers(state, uid) >= GAME_CONSTANTS.MAX_OPEN_OFFERS) {
-        return { ok: false, error: `You can have at most ${GAME_CONSTANTS.MAX_OPEN_OFFERS} open offers.` };
+      if (action.response === 'walk') {
+        talk.status = 'walked';
+        talk.endReason = 'Someone walked away';
+        talk.acceptedRound = null;
+        talk.acceptOrder = null;
+        return recordAndOk();
       }
-      if (action.terms.kind !== post.terms.kind) {
-        return { ok: false, error: "Contract type can't be changed." };
+      const latest = talk.proposals[talk.proposals.length - 1];
+      if (!latest || latest.byUid === uid) {
+        return { ok: false, error: "Wait for the other side's answer." };
       }
-      const err = validateTerms(action.terms);
-      if (err) return { ok: false, error: err };
-      if (player.cash < 0 && termsNeedsCash(action.terms, post.posterSide, false)) {
-        return { ok: false, error: "You can't send cash offers while your cash is negative." };
+      if (latest.visibleAtRound > state.round) {
+        return { ok: false, error: 'Their price arrives tomorrow night.' };
       }
-      // Replace any existing pending offer from this player on this post
-      for (const existing of state.offers) {
-        if (existing.postId === post.id && existing.offererUid === uid && existing.status === 'pending') {
-          existing.status = 'withdrawn';
-        }
+      if (latest.round === state.round && !talksArriveSameNight(state, uid)) {
+        return { ok: false, error: 'Their price arrives tomorrow night.' };
       }
-      const poster = state.players[post.posterUid];
-      const hasBroker = poster && hasFactoryUpgrade(poster, 'broker');
-      const offer: ContractOffer = {
-        id: `o_${state.nextId++}`,
-        postId: post.id,
-        offererUid: uid,
-        terms: { ...action.terms },
-        roundSent: state.round,
-        visibleAtRound: hasBroker ? state.round : state.round + 1,
-        status: 'pending',
-      };
-      state.offers.push(offer);
-      return recordAndOk();
-    }
-
-    case 'withdrawOffer': {
-      const offer = state.offers.find((o) => o.id === action.offerId);
-      if (!offer || offer.offererUid !== uid || offer.status !== 'pending') {
-        return { ok: false, error: 'Offer cannot be withdrawn.' };
+      if (action.response === 'accept') {
+        talk.status = 'accepted';
+        talk.acceptedRound = state.round;
+        talk.acceptOrder = state.nextSignOrder++;
+        return recordAndOk();
       }
-      if (offer.roundSent !== state.round) {
-        return { ok: false, error: 'Offers become binding after the night they are sent.' };
+      if (action.response === 'counter') {
+        const err = validTradeAmount(action.qty, action.price);
+        if (err) return { ok: false, error: err };
+        const otherUid = talk.ownerUid === uid ? talk.otherUid : talk.ownerUid;
+        talk.proposals.push({
+          byUid: uid,
+          qty: action.qty as number,
+          price: action.price as number,
+          round: state.round,
+          visibleAtRound: talksArriveSameNight(state, otherUid) ? state.round : state.round + 1,
+        });
+        return recordAndOk();
       }
-      offer.status = 'withdrawn';
-      return recordAndOk();
-    }
-
-    case 'declinePost': {
-      const post = state.posts.find((p) => p.id === action.postId);
-      if (!post || post.status !== 'open') {
-        return { ok: false, error: 'Post not found.' };
-      }
-      if (!post.declinedBy.includes(uid)) {
-        post.declinedBy.push(uid);
-      }
-      return recordAndOk();
-    }
-
-    case 'acceptOffer': {
-      const offer = state.offers.find((o) => o.id === action.offerId);
-      if (!offer || offer.status !== 'pending') {
-        return { ok: false, error: 'Offer not found or no longer pending.' };
-      }
-      const post = state.posts.find((p) => p.id === offer.postId);
-      if (!post || post.posterUid !== uid || post.status !== 'open') {
-        return { ok: false, error: 'You cannot accept this offer.' };
-      }
-      const hasBroker = hasFactoryUpgrade(player, 'broker');
-      if (offer.visibleAtRound > state.round && !hasBroker) {
-        return { ok: false, error: 'Offers arrive the next night (unless you own Broker).' };
-      }
-      if (countActiveSignedContracts(state, uid) >= getMaxSignedContracts(player)) {
-        return { ok: false, error: 'You are already at your signed contract limit.' };
-      }
-      post.acceptedOfferId = offer.id;
-      return recordAndOk();
-    }
-
-    case 'cancelContract': {
-      const contract = state.contracts.find((c) => c.id === action.contractId);
-      if (!contract || contract.status !== 'active') {
-        return { ok: false, error: 'Active contract not found.' };
-      }
-      if (contract.posterUid !== uid && contract.offererUid !== uid) {
-        return { ok: false, error: 'You are not a party to this contract.' };
-      }
-      if (contract.type === 'loan' || contract.type === 'iou') {
-        return { ok: false, error: "Loans and IOUs can't be cancelled." };
-      }
-      const otherUid = contract.posterUid === uid ? contract.offererUid : contract.posterUid;
-      const other = state.players[otherUid];
-      const fee = getCancelFee(state, player, contract);
-      player.cash -= fee;
-      if (other) other.cash += fee;
-      contract.status = 'cancelled';
-      contract.endReason = fee === 0 ? 'Cancelled (free)' : `Cancelled ($${fee} fee)`;
-      return recordAndOk();
-    }
-
-    case 'proposeRateChange': {
-      const contract = state.contracts.find((c) => c.id === action.contractId);
-      if (!contract || contract.status !== 'active') {
-        return { ok: false, error: 'Active contract not found.' };
-      }
-      if (contract.posterUid !== uid && contract.offererUid !== uid) {
-        return { ok: false, error: 'You are not a party to this contract.' };
-      }
-      if (contract.terms.kind !== 'supply' && contract.terms.kind !== 'swap') {
-        return { ok: false, error: 'Rate changes apply only to Supply or Swap contracts.' };
-      }
-      if (
-        action.pricePerDay !== undefined &&
-        (contract.terms.kind !== 'supply' ||
-          !isWholeInt(action.pricePerDay, GAME_CONSTANTS.MIN_CONTRACT_CASH, GAME_CONSTANTS.MAX_CONTRACT_CASH))
-      ) {
-        return { ok: false, error: 'Invalid new price.' };
-      }
-      if (
-        action.days !== undefined &&
-        !isWholeInt(action.days, GAME_CONSTANTS.MIN_CONTRACT_DAYS, GAME_CONSTANTS.MAX_CONTRACT_DAYS)
-      ) {
-        return { ok: false, error: 'Invalid new length (1–5 days).' };
-      }
-      if (
-        action.feePerDayLeft !== undefined &&
-        !isWholeInt(action.feePerDayLeft, GAME_CONSTANTS.MIN_CONTRACT_FEE, GAME_CONSTANTS.MAX_CONTRACT_FEE)
-      ) {
-        return { ok: false, error: 'Invalid new fee ($0–$20).' };
-      }
-      contract.pendingRateChange = {
-        proposedByUid: uid,
-        roundProposed: state.round,
-        visibleAtRound: state.round + 1,
-        pricePerDay: action.pricePerDay,
-        days: action.days,
-        feePerDayLeft: action.feePerDayLeft,
-      };
-      return recordAndOk();
-    }
-
-    case 'answerRateChange': {
-      const contract = state.contracts.find((c) => c.id === action.contractId);
-      if (!contract || contract.status !== 'active' || !contract.pendingRateChange) {
-        return { ok: false, error: 'No pending rate change found.' };
-      }
-      if (contract.posterUid !== uid && contract.offererUid !== uid) {
-        return { ok: false, error: 'You are not a party to this contract.' };
-      }
-      if (contract.pendingRateChange.proposedByUid === uid) {
-        return { ok: false, error: "You can't answer your own rate change proposal." };
-      }
-      if (contract.pendingRateChange.visibleAtRound > state.round) {
-        return { ok: false, error: 'That rate change arrives tomorrow night.' };
-      }
-      if (action.accept) {
-        const rc = contract.pendingRateChange;
-        if (contract.terms.kind === 'supply') {
-          if (rc.pricePerDay !== undefined) contract.terms.pricePerDay = rc.pricePerDay;
-          if (rc.days !== undefined) {
-            contract.terms.days = rc.days;
-            contract.daysLeft = rc.days;
-          }
-          if (rc.feePerDayLeft !== undefined) contract.terms.feePerDayLeft = rc.feePerDayLeft;
-        } else if (contract.terms.kind === 'swap') {
-          if (rc.days !== undefined) {
-            contract.terms.days = rc.days;
-            contract.daysLeft = rc.days;
-          }
-          if (rc.feePerDayLeft !== undefined) contract.terms.feePerDayLeft = rc.feePerDayLeft;
-        }
-      }
-      contract.pendingRateChange = null;
-      return recordAndOk();
+      return { ok: false, error: 'Unknown answer.' };
     }
 
     case 'finalize': {

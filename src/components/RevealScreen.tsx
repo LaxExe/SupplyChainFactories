@@ -96,14 +96,14 @@ export function RevealScreen({ view, onClose }: RevealScreenProps) {
     }
     return (
       <GameCard
-        topLeft="Contract"
+        topLeft="Trade"
         markKind="contract"
         markFilled
         art="supply"
         name={current.title}
         rule={current.summary}
-        footerLeft="Resolved"
-        footerRight="Signed"
+        footerLeft="Anonymous"
+        footerRight="Trade"
         picked
       />
     );
@@ -118,7 +118,7 @@ export function RevealScreen({ view, onClose }: RevealScreenProps) {
           </h1>
           <p className="text-[15px] text-[var(--muted)]">
             {items.length === 0
-              ? 'No orders, cards, or contracts were resolved tonight.'
+              ? 'No orders, cards, or trades were resolved tonight.'
               : `${remaining} result${remaining === 1 ? '' : 's'} left to show`}
           </p>
         </div>

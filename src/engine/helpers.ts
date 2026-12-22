@@ -19,7 +19,6 @@ import type {
   PlayerState,
   RawBag,
   RawMaterial,
-  SignedContract,
 } from './types';
 
 export function hasFactoryUpgrade(player: PlayerState, upgrade: PlayerState['factoryUpgrades'][number]): boolean {
@@ -33,10 +32,10 @@ export function getMaxMachineSlots(player: PlayerState): number {
   );
 }
 
-export function getMaxSignedContracts(player: PlayerState): number {
+export function getMaxTalks(player: PlayerState): number {
   return (
-    GAME_CONSTANTS.BASE_SIGNED_CONTRACT_LIMIT +
-    (hasFactoryUpgrade(player, 'trade_office') ? GAME_CONSTANTS.TRADE_OFFICE_EXTRA_CONTRACTS : 0)
+    GAME_CONSTANTS.BASE_TALK_LIMIT +
+    (hasFactoryUpgrade(player, 'trade_office') ? GAME_CONSTANTS.TRADE_OFFICE_EXTRA_TALKS : 0)
   );
 }
 
@@ -217,82 +216,42 @@ export function getMachineMaxRuns(state: CanonicalGameState, machine: OwnedMachi
   return base;
 }
 
-export function getContractParties(contract: SignedContract): {
-  sellerUid?: string;
-  buyerUid?: string;
-  sideAUid?: string;
-  sideBUid?: string;
-  lenderUid?: string;
-  borrowerUid?: string;
-  giverUid?: string;
-  debtorUid?: string;
-} {
-  if (contract.type === 'supply') {
-    return contract.posterSide === 'seller'
-      ? { sellerUid: contract.posterUid, buyerUid: contract.offererUid }
-      : { sellerUid: contract.offererUid, buyerUid: contract.posterUid };
-  }
-  if (contract.type === 'swap') {
-    return { sideAUid: contract.posterUid, sideBUid: contract.offererUid };
-  }
-  if (contract.type === 'loan') {
-    return contract.posterSide === 'lender'
-      ? { lenderUid: contract.posterUid, borrowerUid: contract.offererUid }
-      : { lenderUid: contract.offererUid, borrowerUid: contract.posterUid };
-  }
-  // iou
-  return contract.posterSide === 'giver'
-    ? { giverUid: contract.posterUid, debtorUid: contract.offererUid }
-    : { giverUid: contract.offererUid, debtorUid: contract.posterUid };
-}
-
 /**
  * Spec §5.4: Protected goods for a player on day `round`.
  * Machines may only consume stock above the amount the player must ship that day.
  */
 export function getProtectedGoodsForDay(
-  state: CanonicalGameState,
-  uid: string,
-  dayNumber = state.round
+  _state: CanonicalGameState,
+  _uid: string,
+  _dayNumber = _state.round
 ): MaterialBag {
-  const bag = emptyMaterialBag();
-  for (const contract of state.contracts) {
-    if (contract.status !== 'active') continue;
-    const parties = getContractParties(contract);
-    if (contract.terms.kind === 'supply' && contract.daysLeft > 0) {
-      if (parties.sellerUid === uid) {
-        bag[contract.terms.material] += contract.terms.qtyPerDay;
-      }
-    } else if (contract.terms.kind === 'swap' && contract.daysLeft > 0) {
-      if (parties.sideAUid === uid) {
-        bag[contract.terms.posterMaterial] += contract.terms.posterQtyPerDay;
-      }
-      if (parties.sideBUid === uid) {
-        bag[contract.terms.otherMaterial] += contract.terms.otherQtyPerDay;
-      }
-    } else if (contract.terms.kind === 'iou') {
-      if (contract.dueDay !== null && contract.dueDay <= dayNumber && parties.debtorUid === uid) {
-        bag[contract.terms.owedMaterial] += contract.terms.owedQty;
-      }
-    }
+  // Trades between players happen at the reveal, so nothing is held back from machines.
+  return emptyMaterialBag();
+}
+
+/** Talks that still count toward a player's limit: open, or accepted and waiting for the reveal. */
+export function countOpenTalks(state: CanonicalGameState, uid: string): number {
+  return (state.talks ?? []).filter(
+    (t) => (t.status === 'open' || t.status === 'accepted') && (t.ownerUid === uid || t.otherUid === uid)
+  ).length;
+}
+
+/** Can `uid` see proposals sent to them on the same night (Broker or the Fast talks event)? */
+export function talksArriveSameNight(state: CanonicalGameState, uid: string): boolean {
+  const p = state.players[uid];
+  return Boolean(p && hasFactoryUpgrade(p, 'broker')) || isEventActive(state, 'fast_talks');
+}
+
+/**
+ * The default offers for a company: sell the two raw materials it mines,
+ * buy the two it doesn't.
+ */
+export function defaultTradeOffersFor(mines: readonly RawMaterial[]): Array<{ side: 'buy' | 'sell'; material: RawMaterial }> {
+  const out: Array<{ side: 'buy' | 'sell'; material: RawMaterial }> = [];
+  for (const raw of RAW_MATERIALS) {
+    out.push({ side: mines.includes(raw) ? 'sell' : 'buy', material: raw });
   }
-  return bag;
-}
-
-export function countActiveSignedContracts(state: CanonicalGameState, uid: string): number {
-  return state.contracts.filter(
-    (c) => c.status === 'active' && (c.posterUid === uid || c.offererUid === uid)
-  ).length;
-}
-
-export function countOpenPosts(state: CanonicalGameState, uid: string): number {
-  return state.posts.filter((p) => p.posterUid === uid && p.status === 'open').length;
-}
-
-export function countOpenOffers(state: CanonicalGameState, uid: string): number {
-  return state.offers.filter(
-    (o) => o.offererUid === uid && o.status === 'pending'
-  ).length;
+  return out;
 }
 
 export function getMachineRunInputs(
@@ -308,22 +267,6 @@ export function getMachineRunInputs(
     }
   }
   return inputs;
-}
-
-export function getCancelFee(
-  state: CanonicalGameState,
-  player: PlayerState,
-  contract: SignedContract
-): number {
-  if (contract.type !== 'supply' && contract.type !== 'swap') return 0;
-  if (isEventActive(state, 'open_contracts')) return 0;
-  const rawFee = contract.terms.kind === 'supply' || contract.terms.kind === 'swap'
-    ? contract.terms.feePerDayLeft * contract.daysLeft
-    : 0;
-  if (hasFactoryUpgrade(player, 'trade_office')) {
-    return Math.ceil(rawFee / 2);
-  }
-  return rawFee;
 }
 
 export function getPremiumFinishBonusGoods(player: PlayerState): Set<MaterialId> {
@@ -368,7 +311,7 @@ export function calculateOrderCashBonus(
 }
 
 /**
- * Dry-run Day steps 1-2 (+ expected contract shipments) for a single player
+ * Dry-run Day steps 1-2 for a single player
  * so Factory tab material cards can show "Tomorrow +X" / "Tomorrow -X".
  */
 export function previewTomorrowStockDelta(
@@ -414,28 +357,6 @@ export function previewTomorrowStockDelta(
         subtractGoods(sim, inputs);
         addGoods(sim, card.outputs);
       }
-    }
-  }
-
-  // Approximate Day step 3 contract outflows/inflows for this player
-  for (const contract of state.contracts) {
-    if (contract.status !== 'active') continue;
-    const parties = getContractParties(contract);
-    if (contract.terms.kind === 'supply' && contract.daysLeft > 0) {
-      if (parties.sellerUid === uid) sim[contract.terms.material] -= contract.terms.qtyPerDay;
-      if (parties.buyerUid === uid) sim[contract.terms.material] += contract.terms.qtyPerDay;
-    } else if (contract.terms.kind === 'swap' && contract.daysLeft > 0) {
-      if (parties.sideAUid === uid) {
-        sim[contract.terms.posterMaterial] -= contract.terms.posterQtyPerDay;
-        sim[contract.terms.otherMaterial] += contract.terms.otherQtyPerDay;
-      }
-      if (parties.sideBUid === uid) {
-        sim[contract.terms.otherMaterial] -= contract.terms.otherQtyPerDay;
-        sim[contract.terms.posterMaterial] += contract.terms.posterQtyPerDay;
-      }
-    } else if (contract.terms.kind === 'iou' && contract.dueDay !== null && contract.dueDay <= state.round) {
-      if (parties.debtorUid === uid) sim[contract.terms.owedMaterial] -= contract.terms.owedQty;
-      if (parties.giverUid === uid) sim[contract.terms.owedMaterial] += contract.terms.owedQty;
     }
   }
 

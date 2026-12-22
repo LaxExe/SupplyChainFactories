@@ -31,7 +31,7 @@ function getEventTone(eventId: ActiveEvent['cardId']): EventTone {
   if (eventId === 'power_cut' || eventId === 'mine_strike' || eventId === 'vendor_closed') {
     return 'hazard';
   }
-  if (eventId === 'big_projects' || eventId === 'open_contracts') {
+  if (eventId === 'big_projects' || eventId === 'fast_talks') {
     return 'shift';
   }
   return 'boost';
@@ -80,7 +80,7 @@ function GanttEventIcon({ eventId }: { eventId: ActiveEvent['cardId'] }) {
       </svg>
     );
   }
-  if (eventId === 'open_contracts' || eventId === 'builders_week') {
+  if (eventId === 'fast_talks' || eventId === 'builders_week') {
     return (
       <svg {...props}>
         <rect x="4" y="5" width="16" height="14" rx="2" />
