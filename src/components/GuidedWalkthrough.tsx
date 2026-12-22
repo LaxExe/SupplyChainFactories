@@ -17,6 +17,7 @@ import {
 } from '@/engine';
 import { MaterialChip, OrderTicket } from './BoardTickets';
 import { CardWithControls, GameCard } from './GameCard';
+import { playSwitchToggle, playTabSwitch } from '@/lib/soundEffects';
 
 interface GuidedWalkthroughProps {
   onScrollToPlay?: () => void;
@@ -50,8 +51,18 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
   const powerCut = EVENT_BY_ID.power_cut;
   const steelworks = COMPANIES.steelworks;
 
-  const goPrev = () => setStep((s) => Math.max(0, s - 1));
-  const goNext = () => setStep((s) => Math.min(total - 1, s + 1));
+  const goPrev = () => {
+    setStep((s) => {
+      if (s > 0) playTabSwitch();
+      return Math.max(0, s - 1);
+    });
+  };
+  const goNext = () => {
+    setStep((s) => {
+      if (s < total - 1) playTabSwitch();
+      return Math.min(total - 1, s + 1);
+    });
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight') {
@@ -97,7 +108,10 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setStep(idx)}
+                onClick={() => {
+                  if (idx !== step) playTabSwitch();
+                  setStep(idx);
+                }}
                 className={`rounded-full px-3 py-1 text-[12.5px] font-semibold border cursor-pointer transition whitespace-nowrap ${
                   active
                     ? 'bg-[var(--ink)] text-[var(--card)] border-[var(--ink)]'
@@ -368,7 +382,10 @@ export function GuidedWalkthrough({ onScrollToPlay }: GuidedWalkthroughProps) {
                         key={mode}
                         type="button"
                         className={demoRun === mode ? 'is-active' : ''}
-                        onClick={() => setDemoRun(mode)}
+                        onClick={() => {
+                          playSwitchToggle(mode === 'off' ? 0 : mode === 'once' ? 1 : 2);
+                          setDemoRun(mode);
+                        }}
                       >
                         {mode === 'off' ? 'Off' : mode === 'once' ? 'Once' : 'Twice'}
                       </button>

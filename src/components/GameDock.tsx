@@ -2,7 +2,9 @@
 
 import React from 'react';
 import { COMPANIES, GAME_CONSTANTS, type ClientGameView } from '@/engine';
+import { playClick, playTabSwitch } from '@/lib/soundEffects';
 import type { GameTab } from './GameHeader';
+import { SoundToggleButton } from './SoundToggleButton';
 
 interface GameDockProps {
   view: ClientGameView;
@@ -96,7 +98,10 @@ export function GameDock({
             <span className="w-px h-4 mx-0.5" style={{ background: 'var(--rule)' }} aria-hidden="true" />
             <button
               type="button"
-              onClick={onToggleTheme}
+              onClick={() => {
+                playClick();
+                onToggleTheme();
+              }}
               aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
@@ -113,6 +118,7 @@ export function GameDock({
                 </svg>
               )}
             </button>
+            <SoundToggleButton compact />
             <button
               type="button"
               onClick={onLeaveGame}
@@ -137,7 +143,10 @@ export function GameDock({
                 type="button"
                 className={`scf-dock-tab ${tab === t.id ? 'is-active' : ''}`}
                 aria-current={tab === t.id ? 'page' : undefined}
-                onClick={() => onChangeTab(t.id)}
+                onClick={() => {
+                  if (tab !== t.id) playTabSwitch();
+                  onChangeTab(t.id);
+                }}
               >
                 <TabIcon id={t.id} />
                 <span>{t.label}</span>

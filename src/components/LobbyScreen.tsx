@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import type { ClientGameView } from '@/engine';
 import { HowToPlayGuide } from './HowToPlayGuide';
 import { SceneBackdrop } from './SceneBackdrop';
+import { SoundToggleButton } from './SoundToggleButton';
+import { playClick } from '@/lib/soundEffects';
 
 interface LobbyScreenProps {
   view: ClientGameView | null;
@@ -98,7 +100,10 @@ export function LobbyScreen({
                 </h1>
                 <button
                   type="button"
-                  onClick={onToggleTheme}
+                  onClick={() => {
+                    playClick();
+                    onToggleTheme();
+                  }}
                   aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
                   title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
                   className="w-8 h-8 rounded-full border border-[var(--rule)] flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
@@ -133,6 +138,7 @@ export function LobbyScreen({
                     </svg>
                   )}
                 </button>
+                <SoundToggleButton />
               </div>
               <p className="text-[14px] text-[var(--muted)]">
                 {mode === 'firebase'

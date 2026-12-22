@@ -9,6 +9,7 @@ import {
   type RevealEventItem,
 } from '@/engine';
 import { getMachineArt } from '@/lib/formatters';
+import { playClick, playTabSwitch } from '@/lib/soundEffects';
 import { OrderTicket } from './BoardTickets';
 import { GameCard } from './GameCard';
 
@@ -128,12 +129,22 @@ export function RevealScreen({ view, onClose }: RevealScreenProps) {
             <button
               type="button"
               className="scf-btn"
-              onClick={() => setIndex((i) => Math.min(items.length - 1, i + 1))}
+              onClick={() => {
+                playTabSwitch();
+                setIndex((i) => Math.min(items.length - 1, i + 1));
+              }}
             >
               Next result
             </button>
           )}
-          <button type="button" className="scf-btn scf-btn-primary" onClick={onClose}>
+          <button
+            type="button"
+            className="scf-btn scf-btn-primary"
+            onClick={() => {
+              playClick();
+              onClose();
+            }}
+          >
             Skip to the day
           </button>
         </div>

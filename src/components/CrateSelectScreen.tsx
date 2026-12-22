@@ -16,6 +16,8 @@ import {
 import { OrderTicket } from './BoardTickets';
 import { EventGantt } from './EventGantt';
 import { CardWithControls, GameCard } from './GameCard';
+import { SoundToggleButton } from './SoundToggleButton';
+import { playClick } from '@/lib/soundEffects';
 
 interface CrateSelectScreenProps {
   view: ClientGameView;
@@ -77,7 +79,10 @@ export function CrateSelectScreen({
           </span>
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={() => {
+              playClick();
+              onToggleTheme();
+            }}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             className="w-8 h-8 rounded-full border border-[var(--rule)] flex items-center justify-center cursor-pointer transition hover:bg-[var(--subtle-bg)]"
@@ -94,6 +99,7 @@ export function CrateSelectScreen({
               </svg>
             )}
           </button>
+          <SoundToggleButton />
           <button type="button" className="scf-btn scf-btn-sm" onClick={onLeaveGame}>
             Leave game
           </button>

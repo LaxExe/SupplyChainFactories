@@ -23,6 +23,63 @@ import {
   localSendAction,
   localSubscribeRoom,
 } from '@/lib/browserLocalStore';
+import {
+  playClick,
+  playCoin,
+  playError,
+  playFinalize,
+  playReveal,
+  playSeal,
+  playSwitchToggle,
+} from '@/lib/soundEffects';
+
+function playSoundForAction(action: GameAction) {
+  switch (action.type) {
+    case 'setMachine':
+      playSwitchToggle(
+        action.runSetting === 'off' ? 0 : action.runSetting === 'once' ? 1 : 2
+      );
+      break;
+    case 'vendorBuy':
+    case 'vendorSell':
+      playCoin();
+      break;
+    case 'pickOrder':
+      if (action.pick === null) playError();
+      else playSeal();
+      break;
+    case 'pickCard':
+    case 'postContract':
+    case 'sendOffer':
+    case 'acceptOffer':
+    case 'chooseCrate':
+    case 'attachUpgrade':
+    case 'chooseDeepShaftsMine':
+    case 'choosePrivateOrder':
+      playSeal();
+      break;
+    case 'finalize':
+      playFinalize(true);
+      break;
+    case 'unfinalize':
+      playFinalize(false);
+      break;
+    case 'startGame':
+      playReveal();
+      break;
+    case 'throwAwayMachine':
+    case 'cancelContract':
+    case 'withdrawOffer':
+    case 'declinePost':
+    case 'unpickCard':
+    case 'clearCardPicks':
+      playError();
+      break;
+    default:
+      playClick();
+      break;
+  }
+}
 
 function getOrCreateTabPlayerId(): string {
   if (typeof window === 'undefined') return 'server';
@@ -201,12 +258,19 @@ export function useGameRoom() {
             ? await firestoreSendAction(getFirebaseClient()!.db, roomId, playerId, action)
             : localSendAction(roomId, playerId, action);
         if (!res.ok) {
+          playError();
           setError(res.error);
           return { ok: false };
+        }
+        if (res.triggeredReveal) {
+          playReveal();
+        } else {
+          playSoundForAction(action);
         }
         setView(res.view);
         return { ok: true, triggeredReveal: res.triggeredReveal };
       } catch (err) {
+        playError();
         setError(err instanceof Error ? err.message : 'Action failed.');
         return { ok: false };
       } finally {
