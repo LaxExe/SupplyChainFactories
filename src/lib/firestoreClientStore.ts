@@ -179,17 +179,23 @@ export async function firestoreCreateRoom(
   const roomId = generateRoomId();
   const seed = generateSeed();
   const state = createRoomState(roomId, roomCode, uid, trimmed, seed);
-  for (let i = 0; i < Math.min(3, Math.max(0, initialBots)); i++) {
-    applyGameAction(state, uid, { type: 'addBot' });
-  }
-  const envelope = toEnvelope(state);
 
-  await setDoc(doc(db, 'rooms', roomId), envelope);
+  // Create room with only the host first to satisfy Firestore create security rules
+  await setDoc(doc(db, 'rooms', roomId), toEnvelope(state));
   await setDoc(doc(db, 'roomCodes', roomCode), {
     roomId,
     hostUid: uid,
     createdAt: state.createdAt,
   });
+
+  // Add any requested initial Medium AI bots via a host update
+  const botCount = Math.min(3, Math.max(0, initialBots));
+  if (botCount > 0) {
+    for (let i = 0; i < botCount; i++) {
+      applyGameAction(state, uid, { type: 'addBot' });
+    }
+    await setDoc(doc(db, 'rooms', roomId), toEnvelope(state));
+  }
 
   return {
     ok: true,
