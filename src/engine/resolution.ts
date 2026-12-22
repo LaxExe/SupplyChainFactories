@@ -31,7 +31,7 @@ import {
   isEventActive,
   subtractGoods,
 } from './helpers';
-import { coinFlip, shuffle } from './rng';
+import { coinFlip, nextInt, shuffle } from './rng';
 import { drawEventCard, rollEventTarget } from './setup';
 import type {
   ActiveEvent,
@@ -633,14 +633,15 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
     }
   }
 
-  // Refill machine row
+  // Refill machine row (push 1 or 2 leftmost remaining machines off every round)
   const remainingMachines: number[] = [];
   state.machineRow.forEach((slot, idx) => {
     if (!boughtMachinePositions.has(idx)) {
       remainingMachines.push(slot.cardId);
     }
   });
-  if (boughtMachinePositions.size === 0 && remainingMachines.length > 0) {
+  const pushCount = nextInt(state, 2) + 1;
+  for (let i = 0; i < pushCount && remainingMachines.length > 0; i++) {
     state.machineDiscard.push(remainingMachines.shift()!);
   }
   while (remainingMachines.length < GAME_CONSTANTS.MACHINE_ROW_SIZE) {
@@ -1070,6 +1071,8 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
       }
     }
     player.deliveryQueue = [];
+    player.cash += GAME_CONSTANTS.DAILY_STIPEND;
+    reports[player.uid].stipendAdded = GAME_CONSTANTS.DAILY_STIPEND;
     player.lastDayReport = reports[player.uid];
     player.vendorBuysTonight = 0;
     player.salesOfficeUsedTonight = false;

@@ -103,8 +103,8 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     expect(contract.daysLeft).toBe(1);
     expect(p1.stock.iron_ore).toBe(1);
     expect(p2.stock.iron_ore).toBe(1);
-    expect(p1.cash).toBe(130);
-    expect(p2.cash).toBe(70);
+    expect(p1.cash).toBe(210); // 100 + $40 stipend (d1) + $30 supply + $40 stipend (d2)
+    expect(p2.cash).toBe(150); // 100 + $40 stipend (d1) - $30 supply + $40 stipend (d2)
 
     // Test cancel fee with Trade office (halved, rounded up)
     // Add 1 day left = 1, fee = 11 -> raw $11 -> ceil(11/2) = $6
@@ -112,8 +112,8 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     p1.factoryUpgrades.push('trade_office');
     expect(applyGameAction(state, 'u1', { type: 'cancelContract', contractId: contract.id }).ok).toBe(true);
     expect(contract.status).toBe('cancelled');
-    expect(p1.cash).toBe(124);
-    expect(p2.cash).toBe(76);
+    expect(p1.cash).toBe(204);
+    expect(p2.cash).toBe(156);
   });
 
   it('voids Loan up-front when lender lacks unreserved cash, and charges late fees when overdue', () => {
@@ -124,10 +124,10 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     p1.cash = 100;
     p2.cash = 0;
 
-    // p1 reserves $40 for machine card, leaving $60 unreserved
+    // p1 reserves $30 for machine card, leaving $70 unreserved
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'machine', position: 0 } }).ok).toBe(true);
 
-    // Loan needs $80 up-front -> exceeds unreserved $60, should void at signing!
+    // Loan needs $80 up-front -> exceeds unreserved $70, should void at signing!
     applyGameAction(state, 'u1', {
       type: 'postContract',
       posterSide: 'lender',
@@ -154,7 +154,7 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
       posterUid: 'u1',
       offererUid: 'u2',
       posterSide: 'lender',
-      terms: { kind: 'loan', principal: 50, repayment: 70, dueDays: 1, lateFeePerDay: 15 },
+      terms: { kind: 'loan', principal: 50, repayment: 70, dueDays: 1, lateFeePerDay: 55 },
       signedRound: state.round,
       daysLeft: 0,
       dueDay: state.round, // m + 1 - 1 = m
@@ -165,7 +165,7 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     p2.cash = 10; // can't pay $70
     resolveRevealAndDay(state);
     expect(state.contracts[0].status).toBe('active');
-    expect(p2.cash).toBe(-5); // went negative paying $15 late fee!
+    expect(p2.cash).toBe(-5); // 10 - $55 late fee + $40 daily stipend = -5!
 
     // Negative cash blocks vendor buy and card picks (§8.7)
     expect(applyGameAction(state, 'u2', { type: 'vendorBuy', items: { iron_ore: 1 } }).ok).toBe(false);
@@ -200,8 +200,8 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     const p1Cash = p1.cash;
     resolveRevealAndDay(state);
     expect(state.contracts[0].status).toBe('ended');
-    expect(p1.cash).toBe(p1Cash);
-    expect(p2.cash).toBe(10); // zero fee!
+    expect(p1.cash).toBe(p1Cash + 40); // $40 daily stipend, zero fee
+    expect(p2.cash).toBe(50); // 10 + $40 daily stipend, zero fee!
 
     // Open contracts allows free cancel
     state.contracts.push({
@@ -221,6 +221,6 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     });
     state.currentEvent = { cardId: 'open_contracts', target: null, startsRound: 2, endsRound: 4 };
     expect(applyGameAction(state, 'u1', { type: 'cancelContract', contractId: 'c_open' }).ok).toBe(true);
-    expect(p1.cash).toBe(p1Cash);
+    expect(p1.cash).toBe(p1Cash + 40);
   });
 });

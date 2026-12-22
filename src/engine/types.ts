@@ -276,6 +276,7 @@ export interface DayReport {
   }>;
   contractEvents: string[];
   deliveredItems: string[];
+  stipendAdded?: number;
 }
 
 export interface RevealContender {

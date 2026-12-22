@@ -128,7 +128,7 @@ describe('Production (§5)', () => {
     // Contract succeeds using the protected steel
     expect(p1.stock.steel).toBe(0);
     expect(p2.stock.steel).toBeGreaterThanOrEqual(1);
-    expect(p1.cash).toBe(140);
+    expect(p1.cash).toBe(180); // 100 + $40 contract + $40 daily stipend
   });
 
   it('applies Lean design (first run only), Overdrive, Power cut, and Cheap power', () => {

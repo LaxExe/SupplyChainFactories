@@ -291,7 +291,7 @@ export const UPGRADE_DEFS: Record<UpgradeType, UpgradeDef> = {
     name: 'Purchasing office',
     kind: 'factory',
     copies: 1,
-    effect: 'Machine & upgrade cards cost $20 less (min $20)',
+    effect: 'Machine & upgrade cards cost $10 less (min $10)',
   },
   private_client: {
     upgradeType: 'private_client',

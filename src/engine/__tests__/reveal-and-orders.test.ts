@@ -49,8 +49,8 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // u1 won BOTH because reveal-start points (1 vs 2) govern every tiebreak in that reveal
     expect(p1.points).toBe(3);
     expect(p2.points).toBe(2);
-    expect(p1.cash).toBe(200 + 160 - 40); // won order ($160) and bought machine ($40)
-    expect(p2.cash).toBe(200); // lost both, kept goods and cash
+    expect(p1.cash).toBe(200 + 160 - 30 + 40); // won order ($160), bought machine ($30), +$40 daily stipend
+    expect(p2.cash).toBe(200 + 40); // lost both, kept goods and cash, +$40 daily stipend
     expect(p2.stock.steel).toBe(2);
     expect(p2.stock.cable).toBe(1);
   });
@@ -71,8 +71,8 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
 
     const startCash = p1.cash;
     resolveRevealAndDay(state);
-    // 2 steel * $20 (Product boom) + 2 steel * $10 (Premium finish, non-stacking) = +$60 bonus
-    expect(p1.cash).toBe(startCash + 160 + 60);
+    // 2 steel * $20 (Product boom) + 2 steel * $10 (Premium finish, non-stacking) + $40 stipend = +$100
+    expect(p1.cash).toBe(startCash + 160 + 60 + 40);
     expect(p1.points).toBe(2);
 
     // Private order scores card.points - 1; Rush orders adds +1 to public only
@@ -84,7 +84,7 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     expect(p1.points).toBe(3); // 2 + (2 - 1) = 3 (no rush bonus on private)
   });
 
-  it('refills machine and upgrade rows independently, discarding oldest unbought', () => {
+  it('pushes 1 or 2 leftmost machines every round, refills to 7, and refills upgrade row independently', () => {
     const state = makePlayingState();
     const m0 = state.machineRow[0].cardId;
     const m1 = state.machineRow[1].cardId;
@@ -96,11 +96,29 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     state.players.u1.tonightCardPicks = [{ kind: 'machine', position: 0 }];
     resolveRevealAndDay(state);
 
-    expect(state.machineRow[0].cardId).toBe(m1);
+    expect(state.machineRow).toHaveLength(7);
+    expect(state.machineRow.map((s) => s.price)).toEqual([30, 40, 50, 60, 70, 80, 90]);
     expect(state.machineDiscard).not.toContain(m0);
+    expect(state.machineDiscard).toContain(m1);
+    expect([1, 2]).toContain(state.machineDiscard.length);
     // Upgrade row still discarded oldest card u0 independently!
     expect(state.upgradeRow[0].cardId).toBe(u1);
     expect(state.upgradeDiscard).toContain(u0);
+    // All active players received $40 daily stipend
+    expect(state.players.u1.lastDayReport?.stipendAdded).toBe(40);
+    expect(state.players.u1.cash).toBe(100 - 30 + 40);
+    expect(state.players.u2.cash).toBe(100 + 40);
+  });
+
+  it('produces both 1-machine and 2-machine pushes across seeds deterministically', () => {
+    const pushCounts = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = makePlayingState(seed);
+      resolveRevealAndDay(s);
+      pushCounts.add(s.machineDiscard.length);
+    }
+    expect(pushCounts.has(1)).toBe(true);
+    expect(pushCounts.has(2)).toBe(true);
   });
 
   it('supports Builders week (2 picks, no duplicate row card, 2 deeds) and Purchasing office', () => {
@@ -116,17 +134,17 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // Can pick a second different card
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'upgrade', position: 0 } }).ok).toBe(true);
 
-    // Purchasing office takes $20 off each (min $20): $40 -> $20, $40 -> $20
+    // Purchasing office takes $10 off each (min $10): $30 -> $20, $20 -> $10, plus $40 daily stipend
     resolveRevealAndDay(state);
-    expect(p1.cash).toBe(500 - 40);
+    expect(p1.cash).toBe(500 - 30 + 40);
 
-    // Two deeds in one night during Builders' week: $120 + $160 = $280
+    // Two deeds in one night during Builders' week: $120 + $160 = $280, plus $40 daily stipend
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     resolveRevealAndDay(state);
     expect(p1.deedsBought).toBe(2);
     expect(p1.points).toBe(2);
-    expect(p1.cash).toBe(460 - 280);
+    expect(p1.cash).toBe(510 - 280 + 40);
   });
 
   it('auto-keeps first candidate for Private client if unchosen at finalize', () => {
