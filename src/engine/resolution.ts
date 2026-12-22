@@ -1047,7 +1047,7 @@ export function resolveRevealAndDay(state: CanonicalGameState): void {
             cardId: card.id,
             isStarter: false,
             slot,
-            runSetting: 'once',
+            runSetting: 'off',
             attachedUpgrade: null,
             leanInput: null,
             retoolRecipe: null,

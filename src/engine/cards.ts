@@ -132,7 +132,7 @@ export const ORDER_BY_ID: Record<number, OrderCard> = Object.fromEntries(
   ORDER_CARDS.map((c) => [c.id, c])
 );
 
-// All 40 machine deck cards (Spec §12.2)
+// All 48 machine deck cards (Spec §12.2 + 8 small +1 mine cards)
 export const MACHINE_CARDS: MachineCard[] = [
   // Basic (1-4)
   { id: 1, name: 'Furnace', type: 'basic', pass: 1, inputs: { iron_ore: 1, coal: 1 }, outputs: { steel: 1 } },
@@ -182,6 +182,15 @@ export const MACHINE_CARDS: MachineCard[] = [
   { id: 38, name: 'Bauxite mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'bauxite', amount: 2 } },
   { id: 39, name: 'Copper ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'copper_ore', amount: 2 } },
   { id: 40, name: 'Copper ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'copper_ore', amount: 2 } },
+  // Small mines (41-48, +1/day each, no slot)
+  { id: 41, name: 'Small iron ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'iron_ore', amount: 1 } },
+  { id: 42, name: 'Small iron ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'iron_ore', amount: 1 } },
+  { id: 43, name: 'Small coal mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'coal', amount: 1 } },
+  { id: 44, name: 'Small coal mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'coal', amount: 1 } },
+  { id: 45, name: 'Small bauxite mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'bauxite', amount: 1 } },
+  { id: 46, name: 'Small bauxite mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'bauxite', amount: 1 } },
+  { id: 47, name: 'Small copper ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'copper_ore', amount: 1 } },
+  { id: 48, name: 'Small copper ore mine', type: 'mine', pass: null, inputs: {}, outputs: {}, mineOutput: { material: 'copper_ore', amount: 1 } },
 ];
 
 export const MACHINE_BY_ID: Record<number, MachineCard> = Object.fromEntries(

@@ -23,10 +23,10 @@ describe('Setup and starting crates (§3)', () => {
     expect(state.publicOrders[1].cardId).not.toBeNull();
     expect(state.publicOrders[2].cardId).not.toBeNull();
     expect(state.machineRow).toHaveLength(7);
-    expect(state.machineRow.map((s) => s.price)).toEqual([30, 40, 50, 60, 70, 80, 90]);
+    expect(state.machineRow.map((s) => s.price)).toEqual([40, 50, 60, 70, 80, 90, 100]);
     expect(state.upgradeRow).toHaveLength(3);
-    expect(state.upgradeRow.map((s) => s.price)).toEqual([30, 50, 70]);
-    expect(state.machineDeck).toHaveLength(33);
+    expect(state.upgradeRow.map((s) => s.price)).toEqual([40, 50, 60]);
+    expect(state.machineDeck).toHaveLength(41);
     expect(state.upgradeDeck).toHaveLength(21);
     expect(state.currentEvent).toBeNull();
     expect(state.upcomingEvents).toHaveLength(2);
@@ -87,10 +87,12 @@ describe('Setup and starting crates (§3)', () => {
       expect(p1.stock[op]).toBe(1);
     }
 
+    expect(p1.machines[0].runSetting).toBe('off');
     expect(p2.cash).toBe(180);
     expect(p2.machines).toHaveLength(2);
     expect(p2.machines[1].cardId).toBe(otherMachine);
     expect(p2.machines[1].slot).toBe(2);
+    expect(p2.machines[1].runSetting).toBe('off');
 
     expect(p3.mines[otherRaw]).toBe(1);
   });

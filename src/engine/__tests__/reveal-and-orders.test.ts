@@ -52,7 +52,7 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     const stipend = p1.lastDayReport!.stipendAdded!;
     expect([20, 30, 40, 50, 60]).toContain(stipend);
     expect(p2.lastDayReport?.stipendAdded).toBe(stipend);
-    expect(p1.cash).toBe(200 + 95 - 30 + stipend); // won order ($95), bought machine ($30), +shared daily stipend
+    expect(p1.cash).toBe(200 + 95 - 40 + stipend); // won order ($95), bought machine ($40), +shared daily stipend
     expect(p2.cash).toBe(200 + stipend); // lost both, kept goods and cash, +shared daily stipend
     expect(p2.stock.steel).toBe(2);
     expect(p2.stock.cable).toBe(1);
@@ -102,7 +102,7 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     resolveRevealAndDay(state);
 
     expect(state.machineRow).toHaveLength(7);
-    expect(state.machineRow.map((s) => s.price)).toEqual([30, 40, 50, 60, 70, 80, 90]);
+    expect(state.machineRow.map((s) => s.price)).toEqual([40, 50, 60, 70, 80, 90, 100]);
     expect(state.machineDiscard).not.toContain(m0);
     expect(state.machineDiscard).toContain(m1);
     expect([1, 2]).toContain(state.machineDiscard.length);
@@ -114,7 +114,7 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     expect([20, 30, 40, 50, 60]).toContain(stipend);
     expect(state.players.u2.lastDayReport?.stipendAdded).toBe(stipend);
     expect(state.players.u3.lastDayReport?.stipendAdded).toBe(stipend);
-    expect(state.players.u1.cash).toBe(100 - 30 + stipend);
+    expect(state.players.u1.cash).toBe(100 - 40 + stipend);
     expect(state.players.u2.cash).toBe(100 + stipend);
   });
 
@@ -149,19 +149,43 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // Can pick a second different card
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'upgrade', position: 0 } }).ok).toBe(true);
 
-    // Purchasing office takes $10 off each (min $10): $30 -> $20, $30 -> $20, plus shared daily stipend
+    // Purchasing office takes $10 off each (min $10): $40 -> $30, $40 -> $30, plus shared daily stipend
     resolveRevealAndDay(state);
     const s1 = p1.lastDayReport!.stipendAdded!;
-    expect(p1.cash).toBe(500 - 40 + s1);
+    expect(p1.cash).toBe(500 - 60 + s1);
 
-    // Two deeds in one night during Builders' week: $120 + $160 = $280, plus shared daily stipend
+    // Two deeds in one night during Builders' week: $100 + $130 = $230, plus shared daily stipend
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
     resolveRevealAndDay(state);
     const s2 = p1.lastDayReport!.stipendAdded!;
     expect(p1.deedsBought).toBe(2);
     expect(p1.points).toBe(2);
-    expect(p1.cash).toBe(500 - 40 + s1 - 280 + s2);
+    expect(p1.cash).toBe(500 - 60 + s1 - 230 + s2);
+  });
+
+  it('delivers bought machines set to Off and adds +1/day for small mine cards', () => {
+    const state = makePlayingState();
+    const p1 = state.players.u1;
+    p1.cash = 200;
+    const beforeIron = p1.mines.iron_ore;
+    const beforeSlots = p1.machines.length;
+
+    // Force a regular machine in slot 0 and small iron ore mine (id 41) in slot 1
+    state.machineRow[0] = { cardId: 1, price: 40 }; // Furnace
+    state.machineRow[1] = { cardId: 41, price: 50 }; // Small iron ore mine (+1/day)
+
+    expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'machine', position: 0 } }).ok).toBe(true);
+    resolveRevealAndDay(state);
+    expect(p1.machines.length).toBe(beforeSlots + 1);
+    expect(p1.machines[p1.machines.length - 1].runSetting).toBe('off');
+
+    // Now buy small iron ore mine (+1/day, takes no slot)
+    state.machineRow[0] = { cardId: 41, price: 40 };
+    expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'machine', position: 0 } }).ok).toBe(true);
+    resolveRevealAndDay(state);
+    expect(p1.mines.iron_ore).toBe(beforeIron + 1);
+    expect(p1.machines.length).toBe(beforeSlots + 1);
   });
 
   it('auto-keeps first candidate for Private client if unchosen at finalize', () => {

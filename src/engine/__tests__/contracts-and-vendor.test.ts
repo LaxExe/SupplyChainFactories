@@ -126,10 +126,10 @@ describe('Vendor and Contracts (§8, §10.1)', () => {
     p1.cash = 100;
     p2.cash = 0;
 
-    // p1 reserves $30 for machine card, leaving $70 unreserved
+    // p1 reserves $40 for machine card, leaving $60 unreserved
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'machine', position: 0 } }).ok).toBe(true);
 
-    // Loan needs $80 up-front -> exceeds unreserved $70, should void at signing!
+    // Loan needs $80 up-front -> exceeds unreserved $60, should void at signing!
     applyGameAction(state, 'u1', {
       type: 'postContract',
       posterSide: 'lender',

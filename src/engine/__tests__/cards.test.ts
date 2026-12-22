@@ -47,9 +47,12 @@ describe('Card decks match spec §12', () => {
     expect(rocket.pays).toBe(290);
   });
 
-  it('has exactly 40 machines including 8 mines', () => {
-    expect(MACHINE_CARDS).toHaveLength(40);
-    expect(MACHINE_CARDS.filter((m) => m.type === 'mine')).toHaveLength(8);
+  it('has exactly 48 machines including 16 mines (8 at +2/day and 8 at +1/day)', () => {
+    expect(MACHINE_CARDS).toHaveLength(48);
+    const mines = MACHINE_CARDS.filter((m) => m.type === 'mine');
+    expect(mines).toHaveLength(16);
+    expect(mines.filter((m) => m.mineOutput?.amount === 2)).toHaveLength(8);
+    expect(mines.filter((m) => m.mineOutput?.amount === 1)).toHaveLength(8);
     expect(MACHINE_CARDS.filter((m) => m.type === 'basic')).toHaveLength(4);
     expect(MACHINE_CARDS.filter((m) => m.pass === 2)).toHaveLength(8);
   });
