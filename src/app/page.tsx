@@ -166,7 +166,15 @@ export default function HomePage() {
             <FactoryTab view={view} busy={busy} onAction={sendAction} />
           )}
           {tab === 'public' && (
-            <PublicTab view={view} busy={busy} onAction={sendAction} />
+            <PublicTab
+              view={view}
+              busy={busy}
+              onAction={sendAction}
+              onOpenContracts={() => {
+                clearError();
+                setTab('contracts');
+              }}
+            />
           )}
           {tab === 'market' && (
             <MarketTab view={view} busy={busy} onAction={sendAction} />

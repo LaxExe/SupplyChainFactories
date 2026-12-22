@@ -8,14 +8,18 @@ import {
   type ClientGameView,
   type GameAction,
 } from '@/engine';
+import { formatContractTerms } from '@/lib/formatters';
 import { OrderTicket } from './BoardTickets';
 import { EventGantt } from './EventGantt';
+import { CardWithControls, GameCard } from './GameCard';
 import { ProductionChart } from './ProductionChart';
+import { ContractEmptyArt } from './SceneBackdrop';
 
 interface PublicTabProps {
   view: ClientGameView;
   busy: boolean;
   onAction: (action: GameAction) => Promise<{ ok: boolean }>;
+  onOpenContracts?: () => void;
 }
 
 const COMPANY_COLORS: Record<string, string> = {
@@ -25,9 +29,11 @@ const COMPANY_COLORS: Record<string, string> = {
   motor_works: '#2F8A4E',
 };
 
-export function PublicTab({ view, busy, onAction }: PublicTabProps) {
-  const { room, me } = view;
+export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabProps) {
+  const { room, me, posts } = view;
   const rushBonus = room.currentEvent?.cardId === 'rush_orders' ? 1 : 0;
+  const marketPosts = posts.filter((p) => !p.isMine && !p.declinedByMe);
+  const myOpenPostsCount = posts.filter((p) => p.isMine).length;
 
   return (
     <div className="flex flex-col gap-6 pt-2">
@@ -182,6 +188,88 @@ export function PublicTab({ view, busy, onAction }: PublicTabProps) {
             );
           })}
         </div>
+      </section>
+
+      {/* Public market contracts preview — Plum zone */}
+      <section className="scf-zone scf-zone-contract flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ctr-accent)' }}>
+              Public market contracts
+            </h2>
+            <span className="scf-badge scf-badge-contract">
+              {marketPosts.length} available
+            </span>
+            {myOpenPostsCount > 0 && (
+              <span className="scf-badge scf-badge-contract">
+                Your posts: {myOpenPostsCount}
+              </span>
+            )}
+          </div>
+          {onOpenContracts && (
+            <button
+              type="button"
+              className="scf-btn scf-btn-sm"
+              onClick={onOpenContracts}
+            >
+              Open Contracts →
+            </button>
+          )}
+        </div>
+
+        {marketPosts.length === 0 ? (
+          <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
+            <ContractEmptyArt kind="market" />
+            <p className="text-[14px]">No open contracts right now.</p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-5 items-start">
+            {marketPosts.map((post) => {
+              const info = formatContractTerms(post.terms, post.posterSide, 'viewer');
+              const sent = me.sentOffers.find(
+                (o) => o.postId === post.id && o.status === 'pending'
+              );
+              const footerDays =
+                post.terms.kind === 'supply' || post.terms.kind === 'swap'
+                  ? `${post.terms.days} days`
+                  : `${post.terms.dueDays} days`;
+
+              return (
+                <CardWithControls
+                  key={post.id}
+                  card={
+                    <GameCard
+                      topLeft={info.topLine}
+                      markKind="contract"
+                      art={info.art}
+                      name={info.name}
+                      rule={info.rule}
+                      footerLeft="Market"
+                      footerRight={footerDays}
+                      picked={Boolean(sent)}
+                      onClick={onOpenContracts}
+                    />
+                  }
+                  controls={
+                    sent ? (
+                      <span className="text-[13px] font-semibold" style={{ color: 'var(--ctr-accent)' }}>
+                        Offer sent
+                      </span>
+                    ) : onOpenContracts ? (
+                      <button
+                        type="button"
+                        className="scf-btn scf-btn-sm w-full"
+                        onClick={onOpenContracts}
+                      >
+                        Make offer →
+                      </button>
+                    ) : null
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Production flow diagram */}
