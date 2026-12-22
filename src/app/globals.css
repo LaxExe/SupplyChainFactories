@@ -605,25 +605,29 @@ body {
     0 16px 26px rgba(154, 85, 8, 0.28);
 }
 
-.scf-card-picked::after {
-  content: 'PICKED';
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  background: var(--ev-accent);
-  color: #FFFDF7;
-  z-index: 3;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+/* Sleek horizontal card rail scrollbar for Market rows */
+.scf-card-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding: 6px 4px 12px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 
-[data-theme='dark'] .scf-card-picked::after {
-  color: #151515;
+.scf-card-rail::-webkit-scrollbar {
+  height: 7px;
+}
+
+.scf-card-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scf-card-rail::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: 9999px;
 }
 
 .scf-card-disabled {

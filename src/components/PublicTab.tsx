@@ -128,141 +128,142 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
         />
       </section>
 
-      {/* Public Orders — Slate-Teal zone, balanced 3-column horizontal strip */}
-      <section className="scf-zone scf-zone-order flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
-            Public orders
-          </h2>
-          {rushBonus > 0 && (
-            <span className="scf-badge scf-badge-order">Rush orders +1 pt</span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-5 items-start">
-          {room.publicOrders.map((slot, idx) => {
-            if (slot.cardId === null) {
-              return <EmptyCardSlot key={slot.slot} label={`Slot ${slot.slot} · empty`} />;
-            }
-            const o = ORDER_BY_ID[slot.cardId];
-            const picked =
-              me.tonightOrderPick?.kind === 'public' &&
-              me.tonightOrderPick.slotIndex === idx;
-            const canFill = hasEnoughGoods(me.stock, o.needs);
-
-            return (
-              <OrderGameCard
-                key={slot.slot}
-                order={o}
-                variant={o.pile === 'big' ? 'big' : 'small'}
-                slotLabel={slot.slot}
-                stock={me.stock}
-                rushBonus={rushBonus}
-                picked={picked}
-                canFill={canFill}
-                disabled={busy || me.finalized || (!canFill && !picked)}
-                actionLabel={
-                  picked
-                    ? 'Picked · Undo'
-                    : canFill
-                    ? 'Pick order'
-                    : 'Need goods'
-                }
-                onClick={() =>
-                  onAction({
-                    type: 'pickOrder',
-                    pick: picked
-                      ? null
-                      : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
-                  })
-                }
-              />
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Public market contracts preview — Plum zone */}
-      <section className="scf-zone scf-zone-contract flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ctr-accent)' }}>
-              Public market contracts
+      {/* Public Orders + Public Market Contracts side by side */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <section className="scf-zone scf-zone-order xl:col-span-6 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ord-accent)' }}>
+              Public orders
             </h2>
-            <span className="scf-badge scf-badge-contract">
-              {marketPosts.length} available
-            </span>
-            {myOpenPostsCount > 0 && (
-              <span className="scf-badge scf-badge-contract">
-                Your posts: {myOpenPostsCount}
-              </span>
+            {rushBonus > 0 && (
+              <span className="scf-badge scf-badge-order">Rush orders +1 pt</span>
             )}
           </div>
-          {onOpenContracts && (
-            <button
-              type="button"
-              className="scf-btn scf-btn-sm"
-              onClick={onOpenContracts}
-            >
-              Open Contracts →
-            </button>
-          )}
-        </div>
 
-        {marketPosts.length === 0 ? (
-          <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
-            <ContractEmptyArt kind="market" />
-            <p className="text-[14px]">No open contracts right now.</p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-5 items-start">
-            {marketPosts.map((post) => {
-              const info = formatContractTerms(post.terms, post.posterSide, 'viewer');
-              const sent = me.sentOffers.find(
-                (o) => o.postId === post.id && o.status === 'pending'
-              );
-              const footerDays =
-                post.terms.kind === 'supply' || post.terms.kind === 'swap'
-                  ? `${post.terms.days} days`
-                  : `${post.terms.dueDays} days`;
+          <div className="flex flex-wrap gap-4 items-start">
+            {room.publicOrders.map((slot, idx) => {
+              if (slot.cardId === null) {
+                return <EmptyCardSlot key={slot.slot} label={`Slot ${slot.slot} · empty`} />;
+              }
+              const o = ORDER_BY_ID[slot.cardId];
+              const picked =
+                me.tonightOrderPick?.kind === 'public' &&
+                me.tonightOrderPick.slotIndex === idx;
+              const canFill = hasEnoughGoods(me.stock, o.needs);
 
               return (
-                <CardWithControls
-                  key={post.id}
-                  card={
-                    <GameCard
-                      topLeft={info.topLine}
-                      markKind="contract"
-                      art={info.art}
-                      name={info.name}
-                      rule={info.rule}
-                      footerLeft="Market"
-                      footerRight={footerDays}
-                      picked={Boolean(sent)}
-                      onClick={onOpenContracts}
-                    />
+                <OrderGameCard
+                  key={slot.slot}
+                  order={o}
+                  variant={o.pile === 'big' ? 'big' : 'small'}
+                  slotLabel={slot.slot}
+                  stock={me.stock}
+                  rushBonus={rushBonus}
+                  picked={picked}
+                  canFill={canFill}
+                  disabled={busy || me.finalized || (!canFill && !picked)}
+                  actionLabel={
+                    picked
+                      ? 'Undo'
+                      : canFill
+                      ? 'Pick order'
+                      : 'Need goods'
                   }
-                  controls={
-                    sent ? (
-                      <span className="text-[13px] font-semibold" style={{ color: 'var(--ctr-accent)' }}>
-                        Offer sent
-                      </span>
-                    ) : onOpenContracts ? (
-                      <button
-                        type="button"
-                        className="scf-btn scf-btn-sm w-full"
-                        onClick={onOpenContracts}
-                      >
-                        Make offer →
-                      </button>
-                    ) : null
+                  onClick={() =>
+                    onAction({
+                      type: 'pickOrder',
+                      pick: picked
+                        ? null
+                        : { kind: 'public', slotIndex: idx as 0 | 1 | 2 },
+                    })
                   }
                 />
               );
             })}
           </div>
-        )}
-      </section>
+        </section>
+
+        <section className="scf-zone scf-zone-contract xl:col-span-6 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-bold" style={{ color: 'var(--ctr-accent)' }}>
+                Public market contracts
+              </h2>
+              <span className="scf-badge scf-badge-contract">
+                {marketPosts.length} available
+              </span>
+              {myOpenPostsCount > 0 && (
+                <span className="scf-badge scf-badge-contract">
+                  Your posts: {myOpenPostsCount}
+                </span>
+              )}
+            </div>
+            {onOpenContracts && (
+              <button
+                type="button"
+                className="scf-btn scf-btn-sm"
+                onClick={onOpenContracts}
+              >
+                Open Contracts →
+              </button>
+            )}
+          </div>
+
+          {marketPosts.length === 0 ? (
+            <div className="flex items-center gap-4 py-1" style={{ color: 'var(--ctr-accent)' }}>
+              <ContractEmptyArt kind="market" />
+              <p className="text-[14px]">No open contracts right now.</p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-4 items-start">
+              {marketPosts.map((post) => {
+                const info = formatContractTerms(post.terms, post.posterSide, 'viewer');
+                const sent = me.sentOffers.find(
+                  (o) => o.postId === post.id && o.status === 'pending'
+                );
+                const footerDays =
+                  post.terms.kind === 'supply' || post.terms.kind === 'swap'
+                    ? `${post.terms.days} days`
+                    : `${post.terms.dueDays} days`;
+
+                return (
+                  <CardWithControls
+                    key={post.id}
+                    card={
+                      <GameCard
+                        topLeft={info.topLine}
+                        markKind="contract"
+                        art={info.art}
+                        name={info.name}
+                        rule={info.rule}
+                        footerLeft="Market"
+                        footerRight={footerDays}
+                        picked={Boolean(sent)}
+                        onClick={onOpenContracts}
+                      />
+                    }
+                    controls={
+                      sent ? (
+                        <span className="text-[13px] font-semibold" style={{ color: 'var(--ctr-accent)' }}>
+                          Offer sent
+                        </span>
+                      ) : onOpenContracts ? (
+                        <button
+                          type="button"
+                          className="scf-btn scf-btn-sm w-full"
+                          onClick={onOpenContracts}
+                        >
+                          Make offer →
+                        </button>
+                      ) : null
+                    }
+                  />
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Production flow diagram */}
       <section

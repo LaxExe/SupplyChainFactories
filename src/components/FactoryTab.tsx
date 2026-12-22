@@ -38,6 +38,7 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
   const { me } = view;
   const company = me.company ? COMPANIES[me.company] : null;
   const [showReport, setShowReport] = useState(false);
+  const [showTomorrowStock, setShowTomorrowStock] = useState(false);
   const [attachTarget, setAttachTarget] = useState<Record<number, string>>({});
   const [leanInputMap, setLeanInputMap] = useState<Record<number, MaterialId>>({});
 
@@ -673,101 +674,120 @@ export function FactoryTab({ view, busy, onAction }: FactoryTabProps) {
           )}
         </div>
 
-        {/* Band 2: Coming tomorrow */}
-        <div
-          className="scf-zone flex flex-col gap-3"
-          style={{
-            background: 'color-mix(in srgb, var(--upg-bg) 55%, var(--card))',
-            borderColor: 'var(--upg-border)',
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
-              Coming tomorrow
-            </h3>
-            <span className="scf-badge scf-badge-upgrade font-display">
-              +{totalIncomingUnits} incoming
-            </span>
-          </div>
-
-          {incomingTomorrow.length === 0 ? (
-            <p className="text-[14px] text-[var(--muted)]">Nothing arriving tomorrow.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2.5">
-              {incomingTomorrow.map((mat) => {
-                const meta = MATERIAL_META[mat];
-                const style = getTierStyle(meta.tier);
-                const qty = me.stock[mat];
-                const delta = me.tomorrowStockDelta[mat];
-
-                return (
-                  <div
-                    key={mat}
-                    className="scf-3d-tile px-3 py-2 flex items-center gap-2.5"
-                    style={{ '--tile-accent': meta.color } as React.CSSProperties}
-                  >
-                    <CornerMark kind="material" materialId={mat} size={15} />
-                    <span className="font-display font-bold text-[14px]">{meta.name}</span>
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[12px] font-bold font-display"
-                      style={{ background: meta.color, color: '#FFFDF7' }}
-                    >
-                      +{delta}
-                    </span>
-                    <span className="text-[12.5px] text-[var(--muted)] font-medium">
-                      {qty === 0 ? 'New' : `×${qty} → ×${qty + delta}`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {outgoingTomorrow.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[12.5px] text-[var(--muted)]">
-              <span className="font-medium">Used / shipped tomorrow:</span>
-              {outgoingTomorrow.map((mat) => (
-                <MaterialChip
-                  key={mat}
-                  materialId={mat}
-                  label={`${me.tomorrowStockDelta[mat]} ${MATERIAL_META[mat].name.toLowerCase()}`}
-                />
-              ))}
-            </div>
-          )}
+        {/* Show more toggle for Coming tomorrow & Don't have */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            className="scf-btn scf-btn-sm"
+            onClick={() => setShowTomorrowStock((v) => !v)}
+            aria-expanded={showTomorrowStock}
+          >
+            {showTomorrowStock
+              ? 'Show less ↑'
+              : `Show tomorrow's stock (+${totalIncomingUnits} incoming${
+                  missingMaterials.length > 0 ? ` · ${missingMaterials.length} missing` : ''
+                }) ↓`}
+          </button>
         </div>
 
-        {/* Band 3: Don't have */}
-        {missingMaterials.length > 0 && (
-          <div
-            className="rounded-xl border-[1.5px] border-dashed px-4 py-3 flex flex-wrap items-center gap-2.5"
-            style={{
-              background: 'color-mix(in srgb, var(--subtle-bg) 70%, transparent)',
-              borderColor: 'var(--rule)',
-            }}
-          >
-            <span className="font-display font-bold text-[14px] text-[var(--muted)] mr-1">
-              Don&apos;t have ({missingMaterials.length})
-            </span>
-            {missingMaterials.map((mat) => {
-              const meta = MATERIAL_META[mat];
-              const style = getTierStyle(meta.tier);
-              return (
-                <span
-                  key={mat}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-[13px] text-[var(--muted)]"
-                  style={{
-                    background: 'var(--card)',
-                    borderColor: 'var(--rule)',
-                  }}
-                >
-                  <CornerMark kind="material" materialId={mat} size={13} />
-                  <span>{meta.name}</span>
-                  <span className="text-[11.5px] opacity-75">${style.value}</span>
+        {showTomorrowStock && (
+          <>
+            {/* Band 2: Coming tomorrow */}
+            <div
+              className="scf-zone flex flex-col gap-3"
+              style={{
+                background: 'color-mix(in srgb, var(--upg-bg) 55%, var(--card))',
+                borderColor: 'var(--upg-border)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-bold" style={{ color: 'var(--upg-accent)' }}>
+                  Coming tomorrow
+                </h3>
+                <span className="scf-badge scf-badge-upgrade font-display">
+                  +{totalIncomingUnits} incoming
                 </span>
-              );
-            })}
-          </div>
+              </div>
+
+              {incomingTomorrow.length === 0 ? (
+                <p className="text-[14px] text-[var(--muted)]">Nothing arriving tomorrow.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2.5">
+                  {incomingTomorrow.map((mat) => {
+                    const meta = MATERIAL_META[mat];
+                    const qty = me.stock[mat];
+                    const delta = me.tomorrowStockDelta[mat];
+
+                    return (
+                      <div
+                        key={mat}
+                        className="scf-3d-tile px-3 py-2 flex items-center gap-2.5"
+                        style={{ '--tile-accent': meta.color } as React.CSSProperties}
+                      >
+                        <CornerMark kind="material" materialId={mat} size={15} />
+                        <span className="font-display font-bold text-[14px]">{meta.name}</span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[12px] font-bold font-display"
+                          style={{ background: meta.color, color: '#FFFDF7' }}
+                        >
+                          +{delta}
+                        </span>
+                        <span className="text-[12.5px] text-[var(--muted)] font-medium">
+                          {qty === 0 ? 'New' : `×${qty} → ×${qty + delta}`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {outgoingTomorrow.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-[12.5px] text-[var(--muted)]">
+                  <span className="font-medium">Used / shipped tomorrow:</span>
+                  {outgoingTomorrow.map((mat) => (
+                    <MaterialChip
+                      key={mat}
+                      materialId={mat}
+                      label={`${me.tomorrowStockDelta[mat]} ${MATERIAL_META[mat].name.toLowerCase()}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Band 3: Don't have */}
+            {missingMaterials.length > 0 && (
+              <div
+                className="rounded-xl border-[1.5px] border-dashed px-4 py-3 flex flex-wrap items-center gap-2.5"
+                style={{
+                  background: 'color-mix(in srgb, var(--subtle-bg) 70%, transparent)',
+                  borderColor: 'var(--rule)',
+                }}
+              >
+                <span className="font-display font-bold text-[14px] text-[var(--muted)] mr-1">
+                  Don&apos;t have ({missingMaterials.length})
+                </span>
+                {missingMaterials.map((mat) => {
+                  const meta = MATERIAL_META[mat];
+                  const style = getTierStyle(meta.tier);
+                  return (
+                    <span
+                      key={mat}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-[13px] text-[var(--muted)]"
+                      style={{
+                        background: 'var(--card)',
+                        borderColor: 'var(--rule)',
+                      }}
+                    >
+                      <CornerMark kind="material" materialId={mat} size={13} />
+                      <span>{meta.name}</span>
+                      <span className="text-[11.5px] opacity-75">${style.value}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
