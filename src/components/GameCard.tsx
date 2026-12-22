@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import type { MaterialId } from '@/engine';
+import { playCardPick } from '@/lib/soundEffects';
 import { CardArt, type ArtKind } from './CardArt';
 import { CornerMark, type DeckMarkKind } from './CornerMark';
 
@@ -22,8 +23,8 @@ export interface GameCardProps {
 }
 
 /**
- * Exact 150 x 270 px portrait card with the 5 parts from card-and-screen-design.md.
- * Controls MUST be placed underneath using CardWithControls, never inside the card.
+ * Exact 150 x 270 px physical tabletop card with 3D tilt, specular lighting sheen,
+ * and 3D isometric object art. Controls MUST be placed underneath using CardWithControls.
  */
 export function GameCard({
   topLeft,
@@ -40,13 +41,40 @@ export function GameCard({
   onClick,
   title,
 }: GameCardProps) {
+  const cardRef = useRef<HTMLElement | null>(null);
+
   const classes = ['scf-card'];
   if (onClick && !disabled) classes.push('scf-card-interactive');
   if (picked) classes.push('scf-card-picked');
   if (disabled) classes.push('scf-card-disabled');
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (disabled) return;
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const ry = (px - 0.5) * 14;
+    const rx = (0.5 - py) * 12;
+    el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+    el.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handleMouseLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--glare-x', '50%');
+    el.style.setProperty('--glare-y', '20%');
+  };
+
   const content = (
     <>
+      <span className="scf-card-glare" aria-hidden="true" />
       <div className="scf-card-top">
         <span className="truncate">{topLeft}</span>
         <CornerMark kind={markKind} filled={markFilled} materialId={materialId} />
@@ -66,22 +94,42 @@ export function GameCard({
 
   if (onClick) {
     return (
-      <button
-        type="button"
-        className={classes.join(' ')}
-        onClick={disabled ? undefined : onClick}
-        disabled={disabled}
-        title={title}
-        aria-pressed={picked}
-      >
-        {content}
-      </button>
+      <div className="scf-card-stage">
+        <button
+          ref={cardRef as React.RefObject<HTMLButtonElement>}
+          type="button"
+          className={classes.join(' ')}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          onClick={
+            disabled
+              ? undefined
+              : () => {
+                  playCardPick();
+                  onClick();
+                }
+          }
+          disabled={disabled}
+          title={title}
+          aria-pressed={picked}
+        >
+          {content}
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className={classes.join(' ')} title={title}>
-      {content}
+    <div className="scf-card-stage">
+      <div
+        ref={cardRef as React.RefObject<HTMLDivElement>}
+        className={classes.join(' ')}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        title={title}
+      >
+        {content}
+      </div>
     </div>
   );
 }

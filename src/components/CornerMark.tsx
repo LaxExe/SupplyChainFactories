@@ -17,6 +17,10 @@ interface CornerMarkProps {
   size?: number;
 }
 
+/**
+ * Tactile 3D-shaded tabletop resource tokens (faceted gems, beveled ingots, glossy ore nuggets)
+ * and deck corner stamps.
+ */
 export function CornerMark({
   kind,
   filled = false,
@@ -34,34 +38,52 @@ export function CornerMark({
         className="shrink-0"
       >
         {meta.markShape === 'circle' && (
-          <circle
-            cx="9"
-            cy="9"
-            r="6.5"
-            fill={meta.color}
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
+          <g>
+            {/* 3D glossy ore sphere */}
+            <circle cx="9.4" cy="9.7" r="6.3" fill="rgba(0,0,0,0.22)" />
+            <circle
+              cx="9"
+              cy="8.8"
+              r="6.2"
+              fill={meta.color}
+              stroke="#1A1917"
+              strokeWidth="1.4"
+            />
+            <ellipse cx="7.1" cy="6.6" rx="2.3" ry="1.5" fill="rgba(255,255,255,0.48)" transform="rotate(-25 7.1 6.6)" />
+          </g>
         )}
         {meta.markShape === 'square' && (
-          <rect
-            x="2.5"
-            y="2.5"
-            width="13"
-            height="13"
-            rx="1.5"
-            fill={meta.color}
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
+          <g>
+            {/* 3D beveled metallic ingot block */}
+            <rect x="2.8" y="3.4" width="12.8" height="12.6" rx="2.2" fill="rgba(0,0,0,0.24)" />
+            <rect
+              x="2.3"
+              y="2.3"
+              width="12.8"
+              height="12.6"
+              rx="2"
+              fill={meta.color}
+              stroke="#1A1917"
+              strokeWidth="1.4"
+            />
+            <path d="M3.6 3.8 H13.8 L12.2 5.6 H5.2 Z" fill="rgba(255,255,255,0.42)" />
+            <path d="M13.8 3.8 V13.6 L12.2 12.1 V5.6 Z" fill="rgba(0,0,0,0.22)" />
+          </g>
         )}
         {meta.markShape === 'diamond' && (
-          <polygon
-            points="9,1.5 16.5,9 9,16.5 1.5,9"
-            fill={meta.color}
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
+          <g>
+            {/* 3D faceted crystal gem */}
+            <polygon points="9.3,2.1 16.5,9.3 9.3,16.7 2.1,9.3" fill="rgba(0,0,0,0.22)" />
+            <polygon
+              points="9,1.5 16.2,8.8 9,16.2 1.8,8.8"
+              fill={meta.color}
+              stroke="#1A1917"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <polygon points="9,2.4 13.5,8.8 9,8.8" fill="rgba(255,255,255,0.42)" />
+            <polygon points="9,8.8 15.2,8.8 9,15.2" fill="rgba(0,0,0,0.22)" />
+          </g>
         )}
       </svg>
     );
@@ -75,7 +97,7 @@ export function CornerMark({
         <circle cx="9" cy="9" r="6" fill={fill} stroke="currentColor" strokeWidth="1.7" />
       )}
       {kind === 'machine' && (
-        <rect x="3" y="3" width="12" height="12" rx="1.5" fill={fill} stroke="currentColor" strokeWidth="1.7" />
+        <rect x="3" y="3" width="12" height="12" rx="1.8" fill={fill} stroke="currentColor" strokeWidth="1.7" />
       )}
       {kind === 'upgrade' && (
         <polygon points="9,2.5 16,15 2,15" fill={fill} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
