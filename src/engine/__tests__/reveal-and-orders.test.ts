@@ -149,10 +149,10 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     // Can pick a second different card
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'upgrade', position: 0 } }).ok).toBe(true);
 
-    // Purchasing office takes $10 off each (min $10): $30 -> $20, $20 -> $10, plus shared daily stipend
+    // Purchasing office takes $10 off each (min $10): $30 -> $20, $30 -> $20, plus shared daily stipend
     resolveRevealAndDay(state);
     const s1 = p1.lastDayReport!.stipendAdded!;
-    expect(p1.cash).toBe(500 - 30 + s1);
+    expect(p1.cash).toBe(500 - 40 + s1);
 
     // Two deeds in one night during Builders' week: $120 + $160 = $280, plus shared daily stipend
     expect(applyGameAction(state, 'u1', { type: 'pickCard', pick: { kind: 'deed' } }).ok).toBe(true);
@@ -161,7 +161,7 @@ describe('Reveal, orders, bonuses, rows, and deeds (§4.2, §6, §7)', () => {
     const s2 = p1.lastDayReport!.stipendAdded!;
     expect(p1.deedsBought).toBe(2);
     expect(p1.points).toBe(2);
-    expect(p1.cash).toBe(500 - 30 + s1 - 280 + s2);
+    expect(p1.cash).toBe(500 - 40 + s1 - 280 + s2);
   });
 
   it('auto-keeps first candidate for Private client if unchosen at finalize', () => {

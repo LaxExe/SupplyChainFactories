@@ -293,7 +293,7 @@ export function HowToPlayGuide() {
               <strong>Machine row:</strong> 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
             </li>
             <li>
-              <strong>Upgrade row:</strong> 3 cards priced $20, $30 and $40.
+              <strong>Upgrade row:</strong> 3 cards priced $30, $50 and $70.
             </li>
             <li>
               Longest waiting cards are cheapest. After each reveal, bought cards leave, 1 or 2
@@ -326,7 +326,7 @@ export function HowToPlayGuide() {
             name={overdrive.name}
             rule={overdrive.effect}
             footerLeft="Machine"
-            footerRight="$30"
+            footerRight="$50"
           />
           <GameCard
             topLeft="Deed"

@@ -70,7 +70,7 @@ Each night you get **one card pick** in total: a machine, an upgrade or a deed.
 **Machines and upgrades** are bought from two rows of face-up cards. Every card is one of a kind.
 
 - The machine row has 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
-- The upgrade row has 3 cards priced $20, $30 and $40.
+- The upgrade row has 3 cards priced $30, $50 and $70.
 - The cards that have waited longest are the cheapest. After each reveal, bought cards leave, 1 or 2 leftmost machines are pushed out, the rest slide toward the cheap end, and new cards fill the expensive end. If nobody buys an upgrade, its oldest card is thrown out.
 
 So waiting makes a card cheaper, but someone else might take it first.

@@ -25,7 +25,7 @@ describe('Setup and starting crates (§3)', () => {
     expect(state.machineRow).toHaveLength(7);
     expect(state.machineRow.map((s) => s.price)).toEqual([30, 40, 50, 60, 70, 80, 90]);
     expect(state.upgradeRow).toHaveLength(3);
-    expect(state.upgradeRow.map((s) => s.price)).toEqual([20, 30, 40]);
+    expect(state.upgradeRow.map((s) => s.price)).toEqual([30, 50, 70]);
     expect(state.machineDeck).toHaveLength(33);
     expect(state.upgradeDeck).toHaveLength(21);
     expect(state.currentEvent).toBeNull();
