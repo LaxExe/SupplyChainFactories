@@ -68,10 +68,19 @@ describe('Medium AI Bots', () => {
     expect(state.phase).toBe('finished');
     expect(state.standings).not.toBeNull();
 
-    // Verify bots played competently: bought machines/deeds, ran production, and scored real points
+    // Verify bots played competently: bought machines/deeds, ran production, and scored strong points
     const totalBotPoints = botIds.reduce((sum, bid) => sum + state.players[bid].points, 0);
     const totalBotMachines = botIds.reduce((sum, bid) => sum + state.players[bid].machines.length, 0);
-    expect(totalBotPoints).toBeGreaterThanOrEqual(6);
+    expect(totalBotPoints).toBeGreaterThanOrEqual(8);
     expect(totalBotMachines).toBeGreaterThanOrEqual(4);
+
+    // Verify bots actively traded during the game (including Clara the Active Trader)
+    expect(state.talks.length).toBeGreaterThanOrEqual(3);
+    const claraId = botIds.find((id) => state.players[id].displayName.startsWith('Clara'));
+    expect(claraId).toBeDefined();
+    const claraTalks = state.talks.filter(
+      (t) => t.ownerUid === claraId || t.otherUid === claraId
+    );
+    expect(claraTalks.length).toBeGreaterThanOrEqual(2);
   });
 });

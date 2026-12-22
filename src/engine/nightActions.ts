@@ -101,7 +101,10 @@ export function applyGameAction(
     action.type !== 'removeBot' &&
     (state.phase === 'crate' || state.phase === 'night')
   ) {
-    const reactToTrades = action.type === 'startTalk' || action.type === 'answerTalk';
+    const reactToTrades =
+      action.type === 'startTalk' ||
+      action.type === 'answerTalk' ||
+      action.type === 'addTradeOffer';
     const botTriggered = runPendingBots(state, applyGameActionCore, reactToTrades);
     if (botTriggered) {
       return { ok: true, triggeredReveal: true };
