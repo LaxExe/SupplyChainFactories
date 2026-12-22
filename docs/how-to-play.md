@@ -36,7 +36,7 @@ Each of the 15 rounds has three parts.
 
 1. **Night.** Everyone plans in secret at the same time. When you’re done, you press **Finalize**. You can undo it until the last player finalizes.
 2. **Reveal.** Once everyone has finalized, the results are shown in order: new deals are signed, then orders are filled, then cards are bought.
-3. **Day.** Your factory runs by itself. Mines dig, machines make goods, and deals deliver. Then the next night starts with a report of what you made.
+3. **Day.** Your factory runs by itself. Mines dig, machines make goods, deals deliver, and every player receives +$40. Then the next night starts with a report of what you made.
 
 The game ends after the round 15 reveal. There’s no day 15, so plan your last goods for night 15 ahead of time.
 
@@ -69,9 +69,9 @@ Each night you get **one card pick** in total: a machine, an upgrade or a deed.
 
 **Machines and upgrades** are bought from two rows of face-up cards. Every card is one of a kind.
 
-- The machine row has 5 cards priced $40, $60, $80, $100 and $120.
-- The upgrade row has 3 cards priced $40, $60 and $80.
-- The cards that have waited longest are the cheapest. After each reveal, bought cards leave, the rest slide toward the cheap end, and new cards fill the expensive end. If nobody buys from a row, its oldest card is thrown out.
+- The machine row has 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
+- The upgrade row has 3 cards priced $20, $30 and $40.
+- The cards that have waited longest are the cheapest. After each reveal, bought cards leave, 1 or 2 leftmost machines are pushed out, the rest slide toward the cheap end, and new cards fill the expensive end. If nobody buys an upgrade, its oldest card is thrown out.
 
 So waiting makes a card cheaper, but someone else might take it first.
 

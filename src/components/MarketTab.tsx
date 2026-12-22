@@ -82,7 +82,7 @@ export function MarketTab({ view, busy, onAction }: MarketTabProps) {
           </h2>
           <span className="scf-badge scf-badge-machine">
             {me.tonightCardPicks.length} of {me.maxCardPicks} card pick{me.maxCardPicks > 1 ? 's' : ''}
-            {hasPurchasingOffice ? ' · -$20 off' : ''}
+            {hasPurchasingOffice ? ` · -$${GAME_CONSTANTS.PURCHASING_OFFICE_DISCOUNT} off` : ''}
           </span>
         </div>
 

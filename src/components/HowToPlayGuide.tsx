@@ -269,7 +269,7 @@ export function HowToPlayGuide() {
             name={copperMine.name}
             rule={describeMachineRecipe(copperMine)}
             footerLeft="No slot"
-            footerRight="$40"
+            footerRight="$30"
           />
         </div>
       </div>
@@ -289,15 +289,15 @@ export function HowToPlayGuide() {
           </p>
           <ul className="text-[14px] leading-snug list-disc pl-5 flex flex-col gap-1.5">
             <li>
-              <strong>Machine row:</strong> 5 cards priced $40, $60, $80, $100 and $120.
+              <strong>Machine row:</strong> 7 cards priced $30, $40, $50, $60, $70, $80 and $90.
             </li>
             <li>
-              <strong>Upgrade row:</strong> 3 cards priced $40, $60 and $80.
+              <strong>Upgrade row:</strong> 3 cards priced $20, $30 and $40.
             </li>
             <li>
-              Longest waiting cards are cheapest. After each reveal, bought cards leave, the rest
-              slide toward the cheap end, and new cards fill the expensive end. If nobody buys from
-              a row, its oldest card is thrown out.
+              Longest waiting cards are cheapest. After each reveal, bought cards leave, 1 or 2
+              leftmost machines are pushed out, the rest slide toward the cheap end, and new cards
+              fill the expensive end. If nobody buys an upgrade, its oldest card is thrown out.
             </li>
           </ul>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px] pt-1">
@@ -325,7 +325,7 @@ export function HowToPlayGuide() {
             name={overdrive.name}
             rule={overdrive.effect}
             footerLeft="Machine"
-            footerRight="$60"
+            footerRight="$30"
           />
           <GameCard
             topLeft="Deed"
