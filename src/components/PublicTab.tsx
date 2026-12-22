@@ -285,6 +285,12 @@ export function PublicTab({ view, busy, onAction, onOpenContracts }: PublicTabPr
           myMachines={me.machines}
           marketRow={room.machineRow}
           hasPurchasingOffice={me.factoryUpgrades.includes('purchasing_office')}
+          effectiveMines={me.effectiveMines}
+          vendorRawPrice={me.vendorRawPrice}
+          vendorClosed={room.vendorPrices.vendorClosed}
+          vendorRemaining={Math.max(0, me.vendorBuyLimit - me.vendorBuysTonight)}
+          myContracts={me.myContracts}
+          marketPosts={marketPosts}
         />
       </section>
     </div>

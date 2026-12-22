@@ -6,9 +6,13 @@ import {
   MACHINE_CARDS,
   MATERIAL_META,
   describeMachineRecipe,
+  type AnonymizedContractView,
+  type AnonymousPostView,
   type CardRowSlot,
   type MaterialId,
   type OwnedMachine,
+  type RawBag,
+  type RawMaterial,
 } from '@/engine';
 import { MaterialChip } from './BoardTickets';
 
@@ -16,6 +20,12 @@ interface ProductionChartProps {
   myMachines?: OwnedMachine[];
   marketRow?: CardRowSlot[];
   hasPurchasingOffice?: boolean;
+  effectiveMines?: RawBag;
+  vendorRawPrice?: number;
+  vendorClosed?: boolean;
+  vendorRemaining?: number;
+  myContracts?: AnonymizedContractView[];
+  marketPosts?: AnonymousPostView[];
 }
 
 interface FlowNode {
@@ -197,6 +207,12 @@ export function ProductionChart({
   myMachines = [],
   marketRow = [],
   hasPurchasingOffice = false,
+  effectiveMines,
+  vendorRawPrice = GAME_CONSTANTS.VENDOR_RAW_PRICE,
+  vendorClosed = false,
+  vendorRemaining = GAME_CONSTANTS.VENDOR_RAW_LIMIT,
+  myContracts = [],
+  marketPosts = [],
 }: ProductionChartProps = {}) {
   const [hoveredId, setHoveredId] = useState<MaterialId | null>(null);
   const [pinnedId, setPinnedId] = useState<MaterialId | null>(null);
@@ -449,7 +465,17 @@ export function ProductionChart({
               const isSelected = activeId === node.id;
               const isRelated = !activeId || relatedNodes.has(node.id);
               const tierColors = getTierColors(node.tier);
-              const shapeCy = node.tier === 'advanced' ? node.y + 22 : node.y + (node.lines ? 19 : 26);
+              const rawMineOutput =
+                node.tier === 'raw' && effectiveMines
+                  ? effectiveMines[node.id as RawMaterial]
+                  : null;
+              const nodeLines =
+                node.lines ??
+                (rawMineOutput !== null
+                  ? [rawMineOutput > 0 ? `Mines +${rawMineOutput}/day` : 'Vendor / Contracts']
+                  : undefined);
+              const shapeCy =
+                node.tier === 'advanced' ? node.y + 22 : node.y + (nodeLines ? 19 : 26);
 
               return (
                 <g
@@ -497,14 +523,18 @@ export function ProductionChart({
                   >
                     {meta.name}
                   </text>
-                  {node.lines?.map((line, idx) => (
+                  {nodeLines?.map((line, idx) => (
                     <text
                       key={line}
                       x={node.x + 14}
                       y={node.tier === 'advanced' ? node.y + 44 + idx * 15 : node.y + 40}
-                      fill="var(--muted)"
+                      fill={
+                        rawMineOutput && rawMineOutput > 0
+                          ? 'var(--upg-accent)'
+                          : 'var(--muted)'
+                      }
                       fontSize={12}
-                      fontWeight={500}
+                      fontWeight={rawMineOutput && rawMineOutput > 0 ? 600 : 500}
                     >
                       {line}
                     </text>
@@ -516,96 +546,262 @@ export function ProductionChart({
         </svg>
       </div>
 
-      {/* Live recipe strip for hovered/pinned material */}
-      {activeId && activeMachines.length > 0 && (
+      {/* Live recipe & raw input sources strip for hovered/pinned material */}
+      {activeId && (
         <div
-          className="rounded-xl border px-3.5 py-2.5 flex flex-col gap-2 text-[13px]"
+          className="rounded-xl border px-3.5 py-2.5 flex flex-col gap-2.5 text-[13px]"
           style={{ background: 'var(--card)', borderColor: 'var(--rule)' }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <MaterialChip materialId={activeId} />
-              <span className="text-[var(--muted)] font-medium">
-                {MATERIAL_META[activeId].tier === 'raw' ? 'Used by:' : 'Recipes:'}
-              </span>
-            </div>
-            {(myMachines.length > 0 || marketRow.length > 0) && (
-              <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--muted)]">
-                <span className="inline-flex items-center gap-1.5">
+          {/* Raw material input sources */}
+          {MATERIAL_META[activeId].tier === 'raw' && (() => {
+            const rawId = activeId as RawMaterial;
+            const myMineOut = effectiveMines ? effectiveMines[rawId] : 0;
+            const marketMineCards = MACHINE_CARDS.filter(
+              (m) => m.mineOutput?.material === rawId && marketPriceByCardId.has(m.id)
+            );
+            const incomingContracts = myContracts.filter((c) => {
+              if (c.status !== 'active') return false;
+              if (c.terms.kind === 'supply') {
+                return c.myRole === 'Buyer' && c.terms.material === rawId;
+              }
+              if (c.terms.kind === 'swap') {
+                const recvMat = c.myRole === 'Side A' ? c.terms.otherMaterial : c.terms.posterMaterial;
+                return recvMat === rawId;
+              }
+              if (c.terms.kind === 'iou') {
+                return c.myRole === 'Giver' && c.terms.owedMaterial === rawId;
+              }
+              return false;
+            });
+            const relevantPosts = marketPosts.filter((p) => {
+              if (p.terms.kind === 'supply') {
+                return p.posterSide === 'seller' && p.terms.material === rawId;
+              }
+              if (p.terms.kind === 'swap') {
+                return p.terms.posterMaterial === rawId;
+              }
+              if (p.terms.kind === 'iou') {
+                return p.posterSide === 'debtor' && p.terms.owedMaterial === rawId;
+              }
+              return false;
+            });
+
+            return (
+              <div className="flex flex-col gap-1.5 pb-2 border-b" style={{ borderColor: 'var(--rule)' }}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <MaterialChip materialId={activeId} />
+                  <span className="text-[var(--muted)] font-medium">Input sources:</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {myMineOut > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
+                      style={{
+                        background: 'var(--upg-pill)',
+                        borderColor: 'var(--upg-accent)',
+                        color: 'var(--upg-accent)',
+                      }}
+                    >
+                      <strong className="font-display">Your mines</strong>
+                      <span>+{myMineOut}/day</span>
+                      <span
+                        className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                        style={{ background: 'var(--upg-accent)', color: 'var(--card)' }}
+                      >
+                        Owned
+                      </span>
+                    </span>
+                  )}
+
+                  {marketMineCards.map((mc) => (
+                    <span
+                      key={mc.id}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
+                      style={{
+                        background: 'var(--ev-pill)',
+                        borderColor: 'var(--ev-accent)',
+                        color: 'var(--ev-accent)',
+                      }}
+                    >
+                      <strong className="font-display">{mc.name}</strong>
+                      <span>+{mc.mineOutput?.amount}/day</span>
+                      <span
+                        className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                        style={{ background: 'var(--ev-accent)', color: 'var(--card)' }}
+                      >
+                        Market · ${marketPriceByCardId.get(mc.id)}
+                      </span>
+                    </span>
+                  ))}
+
                   <span
-                    className="w-2.5 h-2.5 rounded-full inline-block"
-                    style={{ background: 'var(--upg-accent)' }}
-                  />
-                  In warehouse
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full inline-block"
-                    style={{ background: 'var(--ev-accent)' }}
-                  />
-                  In market
-                </span>
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
+                    style={{
+                      background: 'var(--vnd-pill)',
+                      borderColor: 'var(--vnd-border)',
+                      color: 'var(--vnd-accent)',
+                    }}
+                  >
+                    <strong className="font-display">Vendor</strong>
+                    <span>
+                      {vendorClosed
+                        ? 'Closed'
+                        : `$${vendorRawPrice}/ea (${vendorRemaining} left)`}
+                    </span>
+                  </span>
+
+                  {incomingContracts.map((c) => {
+                    const label =
+                      c.terms.kind === 'supply'
+                        ? `+${c.terms.qtyPerDay}/day`
+                        : c.terms.kind === 'swap'
+                        ? `+${c.myRole === 'Side A' ? c.terms.otherQtyPerDay : c.terms.posterQtyPerDay}/day`
+                        : c.terms.kind === 'iou'
+                        ? `+${c.terms.owedQty} on due day`
+                        : '';
+                    return (
+                      <span
+                        key={c.id}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
+                        style={{
+                          background: 'var(--ctr-pill)',
+                          borderColor: 'var(--ctr-accent)',
+                          color: 'var(--ctr-accent)',
+                        }}
+                      >
+                        <strong className="font-display">Active contract</strong>
+                        <span>{label}</span>
+                      </span>
+                    );
+                  })}
+
+                  {relevantPosts.map((p) => (
+                    <span
+                      key={p.id}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium"
+                      style={{
+                        background: 'var(--ctr-pill)',
+                        borderColor: 'var(--ctr-border)',
+                        color: 'var(--ctr-accent)',
+                      }}
+                    >
+                      <strong className="font-display">Market contract</strong>
+                      <span>
+                        {p.terms.kind === 'supply'
+                          ? `${p.terms.qtyPerDay}/day · $${p.terms.pricePerDay}`
+                          : p.terms.kind === 'swap'
+                          ? `Swap ${p.terms.posterQtyPerDay}/day`
+                          : 'Open offer'}
+                      </span>
+                    </span>
+                  ))}
+
+                  {incomingContracts.length === 0 && relevantPosts.length === 0 && (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-[12.5px] font-medium"
+                      style={{
+                        background: 'var(--ctr-bg)',
+                        borderColor: 'var(--ctr-border)',
+                        color: 'var(--ctr-accent)',
+                      }}
+                    >
+                      <strong className="font-display">Contracts</strong>
+                      <span>Post a Supply/Swap deal</span>
+                    </span>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {activeMachines.map((m) => {
-              const isOwned = ownedCardIds.has(m.id);
-              const marketPrice = marketPriceByCardId.get(m.id);
-              const inMarket = marketPrice !== undefined;
+            );
+          })()}
 
-              const pillStyle: React.CSSProperties = isOwned
-                ? {
-                    background: 'var(--upg-pill)',
-                    borderColor: 'var(--upg-accent)',
-                    color: 'var(--upg-accent)',
-                  }
-                : inMarket
-                ? {
-                    background: 'var(--ev-pill)',
-                    borderColor: 'var(--ev-accent)',
-                    color: 'var(--ev-accent)',
-                  }
-                : {
-                    background: 'var(--table)',
-                    borderColor: 'var(--rule)',
-                    color: 'var(--ink)',
-                  };
+          {activeMachines.length > 0 && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {MATERIAL_META[activeId].tier !== 'raw' && <MaterialChip materialId={activeId} />}
+                  <span className="text-[var(--muted)] font-medium">
+                    {MATERIAL_META[activeId].tier === 'raw' ? 'Used by:' : 'Recipes:'}
+                  </span>
+                </div>
+                {(myMachines.length > 0 || marketRow.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full inline-block"
+                        style={{ background: 'var(--upg-accent)' }}
+                      />
+                      In warehouse
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full inline-block"
+                        style={{ background: 'var(--ev-accent)' }}
+                      />
+                      In market
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {activeMachines.map((m) => {
+                  const isOwned = ownedCardIds.has(m.id);
+                  const marketPrice = marketPriceByCardId.get(m.id);
+                  const inMarket = marketPrice !== undefined;
 
-              return (
-                <span
-                  key={m.id}
-                  className="inline-flex flex-wrap items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px]"
-                  style={pillStyle}
-                >
-                  <strong className="font-display">{m.name}</strong>
-                  <span className="opacity-85">{describeMachineRecipe(m)}</span>
-                  {isOwned && (
+                  const pillStyle: React.CSSProperties = isOwned
+                    ? {
+                        background: 'var(--upg-pill)',
+                        borderColor: 'var(--upg-accent)',
+                        color: 'var(--upg-accent)',
+                      }
+                    : inMarket
+                    ? {
+                        background: 'var(--ev-pill)',
+                        borderColor: 'var(--ev-accent)',
+                        color: 'var(--ev-accent)',
+                      }
+                    : {
+                        background: 'var(--table)',
+                        borderColor: 'var(--rule)',
+                        color: 'var(--ink)',
+                      };
+
+                  return (
                     <span
-                      className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
-                      style={{
-                        background: 'var(--upg-accent)',
-                        color: 'var(--card)',
-                      }}
+                      key={m.id}
+                      className="inline-flex flex-wrap items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px]"
+                      style={pillStyle}
                     >
-                      Owned
+                      <strong className="font-display">{m.name}</strong>
+                      <span className="opacity-85">{describeMachineRecipe(m)}</span>
+                      {isOwned && (
+                        <span
+                          className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                          style={{
+                            background: 'var(--upg-accent)',
+                            color: 'var(--card)',
+                          }}
+                        >
+                          Owned
+                        </span>
+                      )}
+                      {inMarket && (
+                        <span
+                          className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
+                          style={{
+                            background: 'var(--ev-accent)',
+                            color: 'var(--card)',
+                          }}
+                        >
+                          Market · ${marketPrice}
+                        </span>
+                      )}
                     </span>
-                  )}
-                  {inMarket && (
-                    <span
-                      className="rounded-full px-1.5 py-px text-[11px] font-bold leading-tight"
-                      style={{
-                        background: 'var(--ev-accent)',
-                        color: 'var(--card)',
-                      }}
-                    >
-                      Market · ${marketPrice}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
